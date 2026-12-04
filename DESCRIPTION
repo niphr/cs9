@@ -1,6 +1,6 @@
 Package: cs9
 Title: A Framework for Real-Time Analysis and Disease Surveillance
-Version: 26.11.18
+Version: 26.12.4
 Authors@R:
     c(
       person(
@@ -22,7 +22,7 @@ Depends:
   R (>= 4.1.0)
 Imports:
   callr,
-  csdb (>= 2026.11.17),
+  csdb (>= 2026.12.4),
   cstime (>= 2023.5.3),
   csutil,
   data.table,
@@ -44,6 +44,7 @@ Imports:
   utils
 Suggests:
     DBI,
+    dbplyr,
     devtools,
     ggplot2,
     RSQLite,

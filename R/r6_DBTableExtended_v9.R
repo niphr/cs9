@@ -45,72 +45,189 @@ DBTableExtended_v9 <- R6::R6Class(
     # operation. The publish at the end of the run applies both to this table.
     # See R/run_staging.R. Reads are not staged: tbl() and nrow() read this
     # table, and staged_tbl() reads the staged rows.
-    insert_data = function(newdata, confirm_insert_via_nrow = FALSE, verbose = TRUE, load_timeout = 3600, update_last_updated = TRUE){
+    insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE,
+      load_timeout = 3600,
+      update_last_updated = TRUE
+    ) {
       newdata[, auto_last_updated_datetime := cstime::now_c()]
       return(run_or_live(
         self$table_name,
-        staged = function() private$stage_rows(newdata, isTRUE(confirm_insert_via_nrow), load_timeout),
+        staged = function() {
+          return(private$stage_rows(
+            newdata,
+            isTRUE(confirm_insert_via_nrow),
+            load_timeout
+          ))
+        },
         live = function() {
-          return(private$write_live(function() {
-            return(super$insert_data(newdata, confirm_insert_via_nrow = confirm_insert_via_nrow, verbose, load_timeout = load_timeout))
-          }, update_last_updated))
+          return(private$write_live(
+            function() {
+              return(super$insert_data(
+                newdata,
+                confirm_insert_via_nrow = confirm_insert_via_nrow,
+                verbose,
+                load_timeout = load_timeout
+              ))
+            },
+            update_last_updated
+          ))
         }
       ))
     },
-    upsert_data = function(newdata, drop_indexes = names(self$indexes), verbose = TRUE, load_timeout = 3600, update_last_updated = TRUE){
+    upsert_data = function(
+      newdata,
+      drop_indexes = names(self$indexes),
+      verbose = TRUE,
+      load_timeout = 3600,
+      update_last_updated = TRUE
+    ) {
       newdata[, auto_last_updated_datetime := cstime::now_c()]
       return(run_or_live(
         self$table_name,
         staged = function() private$stage_rows(newdata, TRUE, load_timeout),
         live = function() {
-          return(private$write_live(function() {
-            return(super$upsert_data(newdata, drop_indexes, verbose, load_timeout = load_timeout))
-          }, update_last_updated))
+          return(private$write_live(
+            function() {
+              return(super$upsert_data(
+                newdata,
+                drop_indexes,
+                verbose,
+                load_timeout = load_timeout
+              ))
+            },
+            update_last_updated
+          ))
         }
       ))
     },
-    drop_all_rows = function(update_last_updated = TRUE){
+    drop_all_rows = function(update_last_updated = TRUE) {
       return(run_or_live(
         self$table_name,
         staged = function() private$stage_operation("empty"),
-        live = function() private$write_live(function() super$drop_all_rows(), update_last_updated)
-      ))
-    },
-    drop_rows_where = function(condition, update_last_updated = TRUE){
-      return(run_or_live(
-        self$table_name,
-        staged = function() private$stage_operation("delete", condition),
-        live = function() private$write_live(function() super$drop_rows_where(condition), update_last_updated)
-      ))
-    },
-    keep_rows_where = function(condition, update_last_updated = TRUE){
-      return(run_or_live(
-        self$table_name,
-        staged = function() private$stage_operation("keep", condition),
-        live = function() private$write_live(function() super$keep_rows_where(condition), update_last_updated)
-      ))
-    },
-    drop_all_rows_and_then_upsert_data = function(newdata, drop_indexes = names(self$indexes), verbose = TRUE, load_timeout = 3600, update_last_updated = TRUE) {
-      newdata[, auto_last_updated_datetime := cstime::now_c()]
-      return(run_or_live(
-        self$table_name,
-        staged = function() private$stage_replace(newdata, TRUE, load_timeout, "drop_all_rows_and_then_upsert_data"),
         live = function() {
-          return(private$write_live(function() {
-            return(super$drop_all_rows_and_then_upsert_data(newdata, drop_indexes, verbose, load_timeout = load_timeout))
-          }, update_last_updated))
+          return(private$write_live(
+            function() super$drop_all_rows(),
+            update_last_updated
+          ))
         }
       ))
     },
-    drop_all_rows_and_then_insert_data = function(newdata, confirm_insert_via_nrow = FALSE, verbose = TRUE, load_timeout = 3600, update_last_updated = TRUE) {
+    drop_rows_where = function(condition, update_last_updated = TRUE) {
+      return(run_or_live(
+        self$table_name,
+        staged = function() private$stage_operation("delete", condition),
+        live = function() {
+          return(private$write_live(
+            function() super$drop_rows_where(condition),
+            update_last_updated
+          ))
+        }
+      ))
+    },
+    keep_rows_where = function(condition, update_last_updated = TRUE) {
+      return(run_or_live(
+        self$table_name,
+        staged = function() private$stage_operation("keep", condition),
+        live = function() {
+          return(private$write_live(
+            function() super$keep_rows_where(condition),
+            update_last_updated
+          ))
+        }
+      ))
+    },
+    drop_all_rows_and_then_upsert_data = function(
+      newdata,
+      drop_indexes = names(self$indexes),
+      verbose = TRUE,
+      load_timeout = 3600,
+      update_last_updated = TRUE
+    ) {
       newdata[, auto_last_updated_datetime := cstime::now_c()]
       return(run_or_live(
         self$table_name,
-        staged = function() private$stage_replace(newdata, isTRUE(confirm_insert_via_nrow), load_timeout, "drop_all_rows_and_then_insert_data"),
+        staged = function() {
+          return(private$stage_replace(
+            newdata,
+            TRUE,
+            load_timeout,
+            "drop_all_rows_and_then_upsert_data"
+          ))
+        },
         live = function() {
-          return(private$write_live(function() {
-            return(super$drop_all_rows_and_then_insert_data(newdata, confirm_insert_via_nrow = confirm_insert_via_nrow, verbose, load_timeout = load_timeout))
-          }, update_last_updated))
+          return(private$write_live(
+            function() {
+              return(super$drop_all_rows_and_then_upsert_data(
+                newdata,
+                drop_indexes,
+                verbose,
+                load_timeout = load_timeout
+              ))
+            },
+            update_last_updated
+          ))
+        }
+      ))
+    },
+    drop_all_rows_and_then_insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE,
+      load_timeout = 3600,
+      update_last_updated = TRUE
+    ) {
+      newdata[, auto_last_updated_datetime := cstime::now_c()]
+      return(run_or_live(
+        self$table_name,
+        staged = function() {
+          return(private$stage_replace(
+            newdata,
+            isTRUE(confirm_insert_via_nrow),
+            load_timeout,
+            "drop_all_rows_and_then_insert_data"
+          ))
+        },
+        live = function() {
+          return(private$write_live(
+            function() {
+              return(super$drop_all_rows_and_then_insert_data(
+                newdata,
+                confirm_insert_via_nrow = confirm_insert_via_nrow,
+                verbose,
+                load_timeout = load_timeout
+              ))
+            },
+            update_last_updated
+          ))
+        }
+      ))
+    },
+    # Copies the rows of the lazy table `x` with one INSERT INTO ... SELECT
+    # statement. Outside a task run the rows go to this table. Inside a run
+    # they go to the staging table, and the publish moves them as it moves
+    # the rows of insert_data().
+    #
+    # `x` MUST have the live columns without auto_last_updated_datetime. The
+    # method stops before it writes when `x` has auto_last_updated_datetime,
+    # a staging column or cs9_stg_id. It adds auto_last_updated_datetime to
+    # the SELECT of `x`. The live content validator, validator_field_contents,
+    # does not run in either branch, because the rows never reach R.
+    # update_last_updated controls the config_tables_last_updated row of a
+    # live copy. The return value is that of insert_data(), not the row count.
+    insert_from_tbl = function(x, update_last_updated = TRUE) {
+      insert_from_tbl_check_reserved(x, self$table_name)
+      x2 <- stamp_lazy(x, self$dbconfig$driver)
+      return(run_or_live(
+        self$table_name,
+        staged = function() private$stage_from_tbl(x2),
+        live = function() {
+          return(private$write_live(
+            function() super$insert_from_tbl(x2),
+            update_last_updated
+          ))
         }
       ))
     },
@@ -165,6 +282,22 @@ DBTableExtended_v9 <- R6::R6Class(
         load_timeout = load_timeout
       ))
     },
+    # The staged branch of insert_from_tbl(). A duplicate key means that the
+    # run wrote one row twice, as in run_stage_rows().
+    stage_from_tbl = function(x2) {
+      private$lazy_creation_of_table()
+      x3 <- insert_from_tbl_stage_columns(x2)
+      tryCatch(
+        private$staging()$insert_from_tbl(x3),
+        error = function(e) {
+          if (run_is_duplicate(e)) {
+            run_stop_same_row(self$table_name, e)
+          }
+          stop(e)
+        }
+      )
+      return(invisible(NULL))
+    },
     stage_operation = function(operation, condition = NULL) {
       private$lazy_creation_of_table()
       return(run_stage_operation(
@@ -179,7 +312,10 @@ DBTableExtended_v9 <- R6::R6Class(
     # recorded empty, then the staged rows. run_stage_rows() stages nothing
     # for zero rows.
     stage_replace = function(newdata, upsert, load_timeout, method) {
-      private$check_newdata_before_drop_all_rows(newdata = newdata, method = method)
+      private$check_newdata_before_drop_all_rows(
+        newdata = newdata,
+        method = method
+      )
       private$stage_operation("empty")
       return(private$stage_rows(newdata, upsert, load_timeout))
     },

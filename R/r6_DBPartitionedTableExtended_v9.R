@@ -377,6 +377,58 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       }
       return(invisible(NULL))
     },
+    # Copies the rows of the lazy table `x` with server-side statements. Each
+    # row goes to the child of its value in column_name_partition, and the
+    # rows never reach R. The method returns NULL, invisibly.
+    #
+    # `x` MUST have the live columns of a child, the partition column
+    # included, without auto_last_updated_datetime, a staging column or
+    # cs9_stg_id. The method stops before it writes when `x` breaks that rule,
+    # when the table has a value_generator_partition, and when a partition
+    # value of `x` is NULL or names no child. Two small queries on the server
+    # check the values. Only the children whose value `x` holds are written
+    # and recorded in config_tables_last_updated.
+    #
+    # Outside a task run there is no transaction. The method runs one
+    # INSERT INTO ... SELECT per child. A failure part-way leaves the earlier
+    # children written and recorded. Inside a run, one INSERT INTO ... SELECT
+    # writes the staging table, and the publish moves the rows. The live
+    # content validator, validator_field_contents, does not run in either
+    # branch.
+    insert_from_tbl = function(x) {
+      label <- self$table_name_base
+      insert_from_tbl_check_reserved(x, label)
+      if (!is.null(self$value_generator_partition)) {
+        stop(
+          "cs9: in insert_from_tbl() for ",
+          label,
+          ", the table has a value_generator_partition. insert_from_tbl() ",
+          "needs the partition column in `x`, and it cannot generate it.",
+          call. = FALSE
+        )
+      }
+      present <- insert_from_tbl_partitions(
+        x,
+        self$column_name_partition,
+        self$partitions,
+        label
+      )
+      if (run_stages(label)) {
+        return(private$stage_from_tbl(x, present))
+      }
+      part <- dplyr::sym(self$column_name_partition)
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (p in intersect(as.character(self$partitions_randomized), present)) {
+        child <- self$tables[[p]]
+        child$insert_from_tbl(
+          dplyr::filter(x, !!part == !!p),
+          update_last_updated = FALSE
+        )
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
     remove_table = function() {
       for (i in self$partitions_randomized) {
         self$tables[[as.character(i)]]$remove_table()
@@ -592,6 +644,29 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       private$stage_prepare(newdata)
       private$stage_operation("empty")
       return(private$stage_rows(newdata, upsert))
+    },
+    # The staged branch of insert_from_tbl(). The publish inserts into each
+    # child whose value `x` holds, so each of them MUST exist before the
+    # publish, as in stage_rows(). A duplicate key means that the run wrote
+    # one row twice, as in run_stage_rows().
+    stage_from_tbl = function(x, present) {
+      for (p in present) {
+        run_create_live(self$tables[[p]])
+      }
+      x3 <- insert_from_tbl_stage_columns(stamp_lazy(
+        x,
+        self$tables[[1]]$dbconfig$driver
+      ))
+      tryCatch(
+        private$staging()$insert_from_tbl(x3),
+        error = function(e) {
+          if (run_is_duplicate(e)) {
+            run_stop_same_row(self$table_name_base, e)
+          }
+          stop(e)
+        }
+      )
+      return(invisible(NULL))
     },
     # One upsert for every child that completed. Nothing is written when no
     # child completed.
