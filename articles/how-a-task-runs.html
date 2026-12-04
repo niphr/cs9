@@ -7,9 +7,9 @@
 <title>How a task runs • cs9</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.4.10/font.css" rel="stylesheet">
-<link href="../deps/JetBrains_Mono-0.4.10/font.css" rel="stylesheet">
-<link href="../deps/Spectral-0.4.10/font.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="How a task runs">
@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.11.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -483,10 +483,10 @@ builds the plans.</p>
 <span><span class="va">seen_today</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">run</span>, <span class="va">plan</span>, <span class="va">today</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;       run  plan      today</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;int&gt;     &lt;Date&gt;</span></span>
-<span><span class="co">#&gt; 1:  first     1 2026-11-19</span></span>
-<span><span class="co">#&gt; 2:  first     2 2026-11-19</span></span>
-<span><span class="co">#&gt; 3: second     1 2026-11-20</span></span>
-<span><span class="co">#&gt; 4: second     2 2026-11-20</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:  first     1 2026-12-05</span></span>
+<span><span class="co">#&gt; 2:  first     2 2026-12-05</span></span>
+<span><span class="co">#&gt; 3: second     1 2026-12-06</span></span>
+<span><span class="co">#&gt; 4: second     2 2026-12-06</span></span></code></pre></div>
 <p>Do not edit <code>task$plans</code> by hand and then call
 <code>run_task()</code>. <code>run_task()</code> builds the plans again,
 and the edit is lost. Call <code>task$run()</code> instead. It runs the
@@ -511,9 +511,9 @@ edited plan still has the date of the second run. A later
 <span><span class="va">seen_today</span><span class="op">[</span><span class="va">run</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"edited"</span>, <span class="st">"run_task"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;         run  plan      today</span></span>
 <span><span class="co">#&gt;      &lt;char&gt; &lt;int&gt;     &lt;Date&gt;</span></span>
-<span><span class="co">#&gt; 1:   edited     2 2026-11-20</span></span>
-<span><span class="co">#&gt; 2: run_task     1 2026-11-18</span></span>
-<span><span class="co">#&gt; 3: run_task     2 2026-11-18</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:   edited     2 2026-12-06</span></span>
+<span><span class="co">#&gt; 2: run_task     1 2026-12-04</span></span>
+<span><span class="co">#&gt; 3: run_task     2 2026-12-04</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="rule-partitions">A completeness check covers every declared partition<a class="anchor" aria-label="anchor" href="#rule-partitions"></a>

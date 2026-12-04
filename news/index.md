@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 26.12.4
+
+- New `DBTableExtended_v9$insert_from_tbl(x)` copies the rows of a lazy
+  table inside the database and adds `auto_last_updated_datetime`.
+  Inside a task run the rows go to the staging table, and the publish
+  moves them. The live content validator does not run. cs9 needs csdb
+  2026.12.4.
+- New `DBPartitionedTableExtended_v9$insert_from_tbl(x)` copies each row
+  of a lazy table to the partition that its value names. A NULL or
+  unknown partition value stops the copy before any write.
+
 ## Version 26.11.18
 
 - New
