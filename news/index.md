@@ -1,5 +1,18 @@
 # Changelog
 
+## Version 26.12.5
+
+- Added `swap_from_tbl(x)` to `DBTableExtended_v9` and
+  `DBPartitionedTableExtended_v9`. At the publish of a task run with a
+  `run_key`, each swapped table became exactly the rows that the run
+  staged for it. All swapped tables of the run switched in one
+  transaction. On PostgreSQL the rows moved into hidden shadow tables in
+  committed batches, and one short transaction then renamed all of them
+  into place.
+  [`vignette("rebuilding-a-table-safely")`](https://niphr.github.io/cs9/articles/rebuilding-a-table-safely.md)
+  gives the reader guarantee, the rules and the limits. cs9 needs csdb
+  2026.12.5.
+
 ## Version 26.12.4
 
 - New `DBTableExtended_v9$insert_from_tbl(x)` copies the rows of a lazy
