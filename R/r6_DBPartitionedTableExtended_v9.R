@@ -397,22 +397,7 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
     # branch.
     insert_from_tbl = function(x) {
       label <- self$table_name_base
-      insert_from_tbl_check_reserved(x, label)
-      if (!is.null(self$value_generator_partition)) {
-        stop(
-          "cs9: in insert_from_tbl() for ",
-          label,
-          ", the table has a value_generator_partition. insert_from_tbl() ",
-          "needs the partition column in `x`, and it cannot generate it.",
-          call. = FALSE
-        )
-      }
-      present <- insert_from_tbl_partitions(
-        x,
-        self$column_name_partition,
-        self$partitions,
-        label
-      )
+      present <- private$check_from_tbl(x, "insert_from_tbl()")
       if (run_stages(label)) {
         return(private$stage_from_tbl(x, present))
       }
@@ -427,6 +412,20 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
         )
         completed <- c(completed, child$table_name)
       }
+      return(invisible(NULL))
+    },
+    # Stages the rows of the lazy table `x`, as insert_from_tbl() does, and
+    # records the operation "swap". At the publish every partition becomes
+    # exactly the rows that the run staged for it, and a partition with no
+    # staged row becomes empty. All partitions and every other swapped table
+    # of the run swap in one transaction. Until then readers see the old rows.
+    # It works only in a task run with a run_key, for a table in the task's
+    # tables. In that run the table MUST get no other write. See
+    # R/run_swap.R.
+    swap_from_tbl = function(x) {
+      private$check_from_tbl(x, "swap_from_tbl()")
+      run_swap_stage(private$staging(), self$dbconnection, self$table_name_base)
+      private$stage_copy(x)
       return(invisible(NULL))
     },
     remove_table = function() {
@@ -597,6 +596,40 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       }
       return(private$staging_object)
     },
+    # The checks of insert_from_tbl() and swap_from_tbl() before any write.
+    # Returns the partition values that `x` holds.
+    check_from_tbl = function(x, method) {
+      label <- self$table_name_base
+      insert_from_tbl_check_reserved(x, label)
+      if (!is.null(self$value_generator_partition)) {
+        stop(
+          "cs9: in ",
+          method,
+          " for ",
+          label,
+          ", the table has a value_generator_partition. ",
+          method,
+          " needs the partition column in `x`, and it cannot generate it.",
+          call. = FALSE
+        )
+      }
+      return(insert_from_tbl_partitions(
+        x,
+        self$column_name_partition,
+        self$partitions,
+        label
+      ))
+    },
+    # A staged write other than swap_from_tbl() stops on a table that has a
+    # "swap" operation in this run, before it creates a live table.
+    check_no_swap = function() {
+      return(run_swap_check_mixed(
+        self$dbconnection,
+        private$staging(),
+        self$table_name_base,
+        swap = FALSE
+      ))
+    },
     # The partition column, generated when the table has a generator, and the
     # checked route. A generated column goes into a copy, as in insert_data().
     stage_prepare = function(newdata) {
@@ -611,6 +644,7 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
     # The publish inserts into each partition that has a staged row, so each of
     # them MUST exist before the publish.
     stage_rows = function(newdata, upsert) {
+      private$check_no_swap()
       prepared <- private$stage_prepare(newdata)
       for (i in unique(prepared$route)) {
         run_create_live(self$tables[[as.character(i)]])
@@ -627,6 +661,7 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
     # The publish runs an operation on every partition, so each of them MUST
     # exist before the publish.
     stage_operation = function(operation, condition = NULL) {
+      private$check_no_swap()
       for (child in self$tables) {
         run_create_live(child)
       }
@@ -647,12 +682,18 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
     },
     # The staged branch of insert_from_tbl(). The publish inserts into each
     # child whose value `x` holds, so each of them MUST exist before the
-    # publish, as in stage_rows(). A duplicate key means that the run wrote
-    # one row twice, as in run_stage_rows().
+    # publish, as in stage_rows().
     stage_from_tbl = function(x, present) {
+      private$check_no_swap()
       for (p in present) {
         run_create_live(self$tables[[p]])
       }
+      return(private$stage_copy(x))
+    },
+    # Copies `x` into the staging table. It creates no live table, so
+    # swap_from_tbl() can call it. A duplicate key means that the run wrote one
+    # row twice, as in run_stage_rows().
+    stage_copy = function(x) {
       x3 <- insert_from_tbl_stage_columns(stamp_lazy(
         x,
         self$tables[[1]]$dbconfig$driver

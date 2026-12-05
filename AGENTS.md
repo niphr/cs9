@@ -90,6 +90,7 @@ argset <- ss$shortcut_get_argset("task_name", index_plan = 1, index_analysis = 1
 
 - Do not catch an error in an action only to print it, or to return `NULL`. `Task$run()` then records the task as succeeded (`R/r6_Task.R:128` and `:275`).
 - A middle plan that fails in a parallel run runs again, up to 5 times with 5 seconds between tries (`R/r6_Task.R:344-404`). The data selector and the action then run again, so a middle plan MUST be safe to run twice.
+- A table that a reader outside the run needs whole MUST be written with `swap_from_tbl()`. Write it in calls of bounded size, for example one call per partition. It MUST get no other write in that run. Every table of a set that a reader needs whole MUST be swapped in the same run. [Demonstration](https://niphr.github.io/cs9/articles/rebuilding-a-table-safely.html#swap).
 - `mandatory_db_filter()` filters on the standard columns, for example `granularity_geo`, `location_code`, `age` and `sex`. Each argument defaults to `NULL`, which applies no filter.
 - `R/addins.R` and `inst/rstudio/addins.dcf` provide RStudio addins that write the boilerplate of a task.
 - `update_config_log()` and `get_config_log()` write and read the task log. `get_config_tasks_stats()` reads the run time and status of each run.

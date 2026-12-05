@@ -231,6 +231,18 @@ DBTableExtended_v9 <- R6::R6Class(
         }
       ))
     },
+    # Stages the rows of the lazy table `x`, as insert_from_tbl() does, and
+    # records the operation "swap". At the publish this table becomes exactly
+    # the rows that the run staged for it, in one swap with every other
+    # swapped table of the run. Until then readers see the old rows. It works
+    # only in a task run with a run_key, for a table in the task's tables. In
+    # that run the table MUST get no other write. See R/run_swap.R.
+    swap_from_tbl = function(x) {
+      insert_from_tbl_check_reserved(x, self$table_name)
+      run_swap_stage(private$staging(), self$dbconnection, self$table_name)
+      private$stage_copy(stamp_lazy(x, self$dbconfig$driver))
+      return(invisible(NULL))
+    },
     # csdb::DBTable_v9$replace_all_rows() writes no last-updated row, and
     # neither does the staged branch. The publish writes it.
     replace_all_rows = function(newdata) {
@@ -271,7 +283,18 @@ DBTableExtended_v9 <- R6::R6Class(
       }
       return(private$staging_object)
     },
+    # A staged write other than swap_from_tbl() stops on a table that has a
+    # "swap" operation in this run, before it creates the live table.
+    check_no_swap = function() {
+      return(run_swap_check_mixed(
+        self$dbconnection,
+        private$staging(),
+        self$table_name,
+        swap = FALSE
+      ))
+    },
     stage_rows = function(newdata, upsert, load_timeout) {
+      private$check_no_swap()
       private$lazy_creation_of_table()
       return(run_stage_rows(
         private$staging(),
@@ -282,10 +305,16 @@ DBTableExtended_v9 <- R6::R6Class(
         load_timeout = load_timeout
       ))
     },
-    # The staged branch of insert_from_tbl(). A duplicate key means that the
-    # run wrote one row twice, as in run_stage_rows().
+    # The staged branch of insert_from_tbl().
     stage_from_tbl = function(x2) {
+      private$check_no_swap()
       private$lazy_creation_of_table()
+      return(private$stage_copy(x2))
+    },
+    # Copies `x2` into the staging table. It creates no live table, so
+    # swap_from_tbl() can call it. A duplicate key means that the run wrote one
+    # row twice, as in run_stage_rows().
+    stage_copy = function(x2) {
       x3 <- insert_from_tbl_stage_columns(x2)
       tryCatch(
         private$staging()$insert_from_tbl(x3),
@@ -299,6 +328,7 @@ DBTableExtended_v9 <- R6::R6Class(
       return(invisible(NULL))
     },
     stage_operation = function(operation, condition = NULL) {
+      private$check_no_swap()
       private$lazy_creation_of_table()
       return(run_stage_operation(
         private$staging(),

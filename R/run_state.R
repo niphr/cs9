@@ -226,6 +226,12 @@ run_store_definitions <- list(
     "plan_id VARCHAR NOT NULL, datetime VARCHAR NOT NULL,",
     "PRIMARY KEY (task, run_key, plan_id)"
   ),
+  # The operations of the staged tables. `operation` is one of:
+  #   empty   drop_all_rows(), replace_all_rows() and the drop-and-write
+  #           methods.
+  #   delete  drop_rows_where(), with its condition in sql_condition.
+  #   keep    keep_rows_where(), with its condition in sql_condition.
+  #   swap    swap_from_tbl(). The publish swaps the table: see R/run_swap.R.
   cs9_run_operation = paste(
     "task VARCHAR NOT NULL, run_key VARCHAR NOT NULL,",
     "plan_id VARCHAR NOT NULL, table_name VARCHAR NOT NULL,",
@@ -513,7 +519,8 @@ run_targets_check <- function(tables) {
 # A staging table is named after its live table, with the suffix "_cs9stg".
 # A live table MUST NOT use such a name: it would be the staging table of
 # another table, or look like one. Every staging name ends with the suffix,
-# also a cut one, so the suffix check also covers a cut name.
+# also a cut one, so the suffix check also covers a cut name. The shadow
+# suffix "_cs9swp" of the swap publish is reserved in the same way.
 run_reserved_names <- function(table_names) {
   staging_names <- vapply(table_names, run_staging_name, character(1))
   for (k in seq_along(table_names)) {
@@ -530,7 +537,16 @@ run_reserved_names <- function(table_names) {
       return(paste0(
         "the table ",
         table_names[k],
-        " uses a name reserved for staging"
+        " uses a name reserved for staging: names ending in _cs9stg or",
+        " _cs9swp are reserved"
+      ))
+    }
+    if (endsWith(table_names[k], "_cs9swp")) {
+      return(paste0(
+        "the table ",
+        table_names[k],
+        " uses a name reserved for the swap publish: names ending in",
+        " _cs9stg or _cs9swp are reserved"
       ))
     }
   }

@@ -279,11 +279,15 @@ run_set_local_creator <- function(con, state) {
   return(invisible(NULL))
 }
 
-# The staging name: the live name and "_cs9stg". A live name that leaves no
-# room under the 63-byte PostgreSQL limit is cut, and 8 characters of its MD5
-# hash keep the name unique.
+# The staging name: the live name and "_cs9stg".
 run_staging_name <- function(live_name) {
-  suffix <- "_cs9stg"
+  return(run_suffixed_name(live_name, "_cs9stg"))
+}
+
+# The live name and `suffix`. A live name that leaves no room under the
+# 63-byte PostgreSQL limit is cut, and 8 characters of its MD5 hash keep the
+# name unique.
+run_suffixed_name <- function(live_name, suffix) {
   if (nchar(live_name, type = "bytes") + nchar(suffix) <= 63L) {
     return(paste0(live_name, suffix))
   }
@@ -312,15 +316,18 @@ run_cut_bytes <- function(x, max_bytes) {
 
 # A live table MUST NOT end in the staging suffix. Its name could then be the
 # staging name of a table of another task, and a run of that task would use it
-# as staging. The cs9 table constructors call this, so add_table() and
+# as staging. For the same reason it MUST NOT end in the shadow suffix of the
+# swap publish. The cs9 table constructors call this, so add_table() and
 # add_partitionedtable() refuse such a name. A partition table name ends in
-# its tag, so a partition tagged "cs9stg" is refused through its constructor.
+# its tag, so a partition tagged "cs9stg" or "cs9swp" is refused through its
+# constructor.
 run_check_live_name <- function(table_name) {
-  if (endsWith(table_name, "_cs9stg")) {
+  if (endsWith(table_name, "_cs9stg") || endsWith(table_name, "_cs9swp")) {
     stop(
       "cs9: the table name ",
       table_name,
-      " is not allowed: names ending in _cs9stg are reserved for staging.",
+      " is not allowed: names ending in _cs9stg are reserved for staging,",
+      " and names ending in _cs9swp are reserved for the swap publish.",
       call. = FALSE
     )
   }
@@ -525,6 +532,9 @@ run_operation_predicate <- function(operation, condition) {
 
 # Records a destructive operation on a staged table.
 #
+# The operation "swap" of swap_from_tbl() removes no staged row and has no
+# predicate. It only records its row. See R/run_swap.R.
+#
 # Within one plan, the operation also removes the matching rows that the plan
 # staged, as the live write would. Matching rows from another plan stop the
 # run: the other plan may run before or after this one, so the result would
@@ -541,8 +551,8 @@ run_stage_operation <- function(
   state <- config$run
   con <- dbconnection$autoconnection
   plan <- run_plan_tag()
-  predicate <- run_operation_predicate(operation, condition)
-  if (staging$table_exists()) {
+  if (operation != "swap" && staging$table_exists()) {
+    predicate <- run_operation_predicate(operation, condition)
     stg <- run_table_ident(con, staging)
     mine <- run_where_run(con, state)
     if (!plan %in% c(state$first_plan, run_before_plans)) {

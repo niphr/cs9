@@ -118,7 +118,7 @@ stopifnot(
 )
 ```
 
-The diagram shows the two numbers at each step. Until the last plan succeeds, a reader sees the old table. cs9 then publishes the staged rows, and a reader sees the new table. This vignette uses SQLite, where the publish is one transaction. On PostgreSQL the publish commits in steps: see [the publish on PostgreSQL](#publish-postgresql).
+The diagram shows the two numbers at each step. Until the last plan succeeds, a reader sees the old table. cs9 then publishes the staged rows, and a reader sees the new table. This vignette uses SQLite, where the publish is one transaction. On PostgreSQL the publish commits in steps: see [the publish on PostgreSQL](#publish-postgresql). To replace a table whole in one step on PostgreSQL as well, use [`swap_from_tbl()`](#swap).
 
 ```{r draw, include = FALSE}
 library(ggplot2)
@@ -216,6 +216,118 @@ Between two steps a reader can see a partly published run. For example, a partit
 A publish that stops keeps the steps that it committed. The next attempt with the same `run_key` builds the plans and stops when the plan list changed. Then it publishes the rest and runs no plan. A run of the same task with a new `run_key` first publishes the rest of the older run.
 
 On SQLite the publish is one transaction. A reader sees the old table or the new table, and never a part of a run.
+
+## Replace a table whole: swap_from_tbl() {#swap}
+
+`swap_from_tbl(x)` stages the rows of the lazy table `x`, as `insert_from_tbl(x)` does. At the publish the table becomes exactly the rows that the run staged for it, and cs9 discards every old row. All tables that a run swaps switch in one transaction. `swap_from_tbl()` works only in a task run with a `run_key`, for a table in the task's `tables`.
+
+This example swaps a plain table and a partitioned table with the partitions `flu` and `covid`. Before the run, the plain table and each partition hold 5 old rows with `n = 0`. The new rows are in two source tables in the same database.
+
+```{r swap-setup}
+ss$add_table(
+  name_access = "anon",
+  name_grouping = "swap",
+  name_variant = "totals",
+  field_types = c(week = "INTEGER", n = "INTEGER"),
+  keys = "week"
+)
+ss$add_partitionedtable(
+  name_access = "anon",
+  name_grouping = "swap",
+  name_variant = "cases",
+  name_partitions = c("flu", "covid"),
+  column_name_partition = "disease",
+  field_types = c(week = "INTEGER", disease = "TEXT", n = "INTEGER"),
+  keys = c("week", "disease")
+)
+totals <- ss$tables$anon_swap_totals
+cases <- ss$partitionedtables$anon_swap_cases
+totals$insert_data(data.table(week = 1:5, n = 0L))
+cases$insert_data(data.table(week = rep(1:5, 2), disease = rep(c("flu", "covid"), each = 5), n = 0L))
+
+anon_file <- file.path(db_dir, "anon.sqlite")
+con <- DBI::dbConnect(RSQLite::SQLite(), anon_file)
+DBI::dbWriteTable(con, "new_totals", data.frame(week = 1:3, n = c(10L, 20L, 30L)), overwrite = TRUE)
+DBI::dbWriteTable(
+  con, "new_cases",
+  data.frame(week = rep(1:3, 2), disease = rep(c("flu", "covid"), each = 3), n = 1:6),
+  overwrite = TRUE
+)
+DBI::dbDisconnect(con)
+```
+
+The action calls `swap_from_tbl()` on the plain table, and once per partition on the partitioned table. It then reads both tables through a new connection, as a reader outside the run does.
+
+```{r swap-task}
+# The rows of the plain table and of each partition, and the table names, as
+# a reader outside the run sees them.
+read_outside <- function() {
+  con <- DBI::dbConnect(RSQLite::SQLite(), anon_file)
+  on.exit(DBI::dbDisconnect(con))
+  live <- c(totals = totals$table_name, vapply(cases$tables, function(t) t$table_name, ""))
+  rows <- lapply(live, function(name) {
+    d <- DBI::dbReadTable(con, name)
+    return(d[order(d$week), c("week", "n")])
+  })
+  return(list(rows = rows, tables = DBI::dbListTables(con)))
+}
+
+swap_action <- function(data, argset, tables) {
+  tables$totals$swap_from_tbl(dplyr::tbl(tables$totals$dbconnection$autoconnection, "new_totals"))
+  new_cases <- dplyr::tbl(tables$cases$dbconnection$autoconnection, "new_cases")
+  for (p in names(tables$cases$tables)) {
+    tables$cases$swap_from_tbl(dplyr::filter(new_cases, disease == !!p))
+  }
+  during <<- read_outside()
+}
+
+ss$add_task(
+  name_grouping = "swap",
+  name_action = "both",
+  for_each_plan = plnr::expand_list(x = 1),
+  data_selector_fn_name = "rebuild_data",
+  action_fn_name = "swap_action",
+  tables = list(totals = totals, cases = cases)
+)
+```
+
+```{r swap-run, results = "hide"}
+ss$run_task("swap_both", run_key = "swap 1")
+after <- read_outside()
+```
+
+```{r swap-check}
+same <- function(d, week, n) {
+  return(isTRUE(all.equal(d, data.frame(week = week, n = n), check.attributes = FALSE)))
+}
+stopifnot(
+  "during the run a reader sees the 5 old rows of the plain table" = same(during$rows$totals, 1:5, 0L),
+  "during the run a reader sees the 5 old rows of each partition" =
+    same(during$rows$flu, 1:5, 0L) && same(during$rows$covid, 1:5, 0L),
+  "after the run the plain table holds exactly the new rows" = same(after$rows$totals, 1:3, c(10L, 20L, 30L)),
+  "after the run each partition holds exactly its new rows" =
+    same(after$rows$flu, 1:3, 1:3) && same(after$rows$covid, 1:3, 4:6),
+  "no shadow table is left" = !any(grepl("cs9swp", after$tables))
+)
+sapply(after$rows, nrow)
+```
+
+On PostgreSQL the publish of a swapped table works in two parts:
+
+1. cs9 moves the staged rows into hidden shadow tables, one per table or partition, in batches. Each batch commits.
+2. One short transaction renames every shadow table into the place of its live table, and drops the old tables.
+
+Until that transaction commits, a reader sees the old rows of every swapped table.
+
+These limits and rules apply on PostgreSQL:
+
+- A reader sees the old rows or the new rows of all swapped tables only within one statement, or within one READ COMMITTED transaction. Two separate queries can straddle the switch: the first can read old rows and the second new rows.
+- A table that a run swaps MUST get no other write in that run. cs9 stops a run that mixes `swap_from_tbl()` with another write to the same table.
+- Every table of a set that a reader needs whole MUST be swapped in the same run. The old rows stay visible only for a table that existed before the run. A partition table that did not exist appears at the switch.
+- Each call of `swap_from_tbl()` stages its rows in one SQL statement. Split a large copy into calls of bounded size, for example one call per partition, as the action above does.
+- Each lock of the switch MAY wait 5 seconds. cs9 tries the switch at most 10 times, with 30 seconds between two tries. A long reader can make every try fail, and the attempt then stops with an error. A retry with the same `run_key` tries only the switch again.
+- The switch stops with an error when the live table holds a grant that a new table does not get by default. A database administrator adds that grant with `ALTER DEFAULT PRIVILEGES`. The swap does not carry column grants or row security to the new table.
+- During the publish the database holds the live table, the staging table and the shadow table at once. Plan the disk space for that.
 
 ## What you need to know when you write a task {#rules}
 

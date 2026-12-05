@@ -499,16 +499,18 @@ run_publish <- function(state, tables) {
   # the connection dropped, and that session holds no lock.
   con <- state$conn$autoconnection
   same_db <- run_config_in_run_database(con, state)
+  # The shadow tables of the swapped tables. See R/run_swap.R.
+  swaps <- run_swap_prepare(con, state, targets, run_publish_started(con, state))
   if (state$sqlite) {
     changed <- DBI::dbWithTransaction(
       con,
-      run_publish_steps(con, state, targets, same_db)
+      run_publish_steps(con, state, targets, same_db, swaps)
     )
   } else {
     locked <- run_live_table_names(targets)
     run_lock_tables(con, locked)
     on.exit(run_unlock_tables(con, locked), add = TRUE)
-    changed <- run_publish_steps(con, state, targets, same_db)
+    changed <- run_publish_steps(con, state, targets, same_db, swaps)
   }
   if (!same_db && length(changed) > 0) {
     tryCatch(
@@ -547,19 +549,21 @@ run_publish_timed <- function(state, tables) {
 
 # The steps of the publish. Returns the names of the live tables that the
 # publish changes, also the ones that an earlier attempt changed.
-run_publish_steps <- function(con, state, targets, same_db) {
+run_publish_steps <- function(con, state, targets, same_db, swaps) {
   work <- lapply(names(targets), function(name) {
-    return(run_publish_work(con, state, name, targets[[name]]))
+    return(run_publish_work(con, state, name, targets[[name]], swaps))
   })
   changed <- run_publish_changed(con, state, work)
   for (w in work) {
     run_publish_table(con, state, w)
   }
-  run_publish_step(
-    con,
-    state,
-    run_publish_end(con, state, targets, same_db, changed)
-  )
+  run_swap_analyze(con, state, swaps)
+  run_swap_step(con, state, swaps, function() {
+    return(run_publish_step(con, state, {
+      run_swap_execute(con, state, swaps)
+      run_publish_end(con, state, targets, same_db, changed)
+    }))
+  })
   return(changed)
 }
 
@@ -841,8 +845,9 @@ run_live_parts <- function(x) {
 # The work of the publish of one staged table: its operations, and each live
 # table that it changes. Each live table comes with the summary of its staged
 # rows. A live table changes when the staged table has operations, or when
-# the live table has staged rows.
-run_publish_work <- function(con, state, name, x) {
+# the live table has staged rows. Step 3 moves the rows of a swapped table into
+# the shadow tables of `swaps`: see run_swap_dest().
+run_publish_work <- function(con, state, name, x, swaps) {
   staging <- x$.__enclos_env__$private$staging()
   part_col <- run_part_col(x)
   ops <- DBI::dbGetQuery(
@@ -856,6 +861,7 @@ run_publish_work <- function(con, state, name, x) {
       run_q(con, name)
     )
   )
+  swap <- "swap" %in% ops$operation
   staged <- run_staged_summary(con, state, staging, part_col)
   parts <- list()
   for (live in run_live_parts(x)) {
@@ -865,7 +871,11 @@ run_publish_work <- function(con, state, name, x) {
       staged[staged$part == live$part, , drop = FALSE]
     }
     if (nrow(ops) > 0 || nrow(rows) > 0) {
-      parts[[length(parts) + 1L]] <- list(live = live, rows = rows)
+      parts[[length(parts) + 1L]] <- list(
+        live = live,
+        rows = rows,
+        dest = run_swap_dest(swaps, name, live, swap)
+      )
     }
   }
   return(list(
@@ -873,17 +883,19 @@ run_publish_work <- function(con, state, name, x) {
     staging = staging,
     part_col = part_col,
     ops = ops,
+    swap = swap,
     parts = parts
   ))
 }
 
 # Publishes one staged table: step 2, then step 3 for each of its live tables.
+# A swapped table has no step 2. Its operations stay recorded until step 4.
 run_publish_table <- function(con, state, w) {
-  if (nrow(w$ops) > 0) {
+  if (nrow(w$ops) > 0 && !w$swap) {
     run_publish_operations(con, state, w)
   }
   for (p in w$parts) {
-    run_publish_rows(con, state, p$live, w$staging, w$part_col, p$rows)
+    run_publish_rows(con, state, p$dest, w$staging, w$part_col, p$rows)
   }
   return(invisible(NULL))
 }
@@ -944,6 +956,8 @@ run_publish_operations_per_delete <- 500L
 # Parallel plans record the operations, and SELECT DISTINCT returns them in no
 # fixed order.
 run_operations_where <- function(ops) {
+  # A "swap" operation has no predicate. See R/run_swap.R.
+  ops <- ops[ops$operation != "swap", , drop = FALSE]
   if (nrow(ops) == 0) {
     return(character())
   }
