@@ -17,16 +17,40 @@ test_that("(a) run_shadow_name adds _cs9swp, and cuts and hashes a long name", {
   expect_false(run_shadow_name(long_d) == run_shadow_name(long_e))
 })
 
+# The 26.12.4 algorithm of run_staging_name, the body at commit 4c94ae6. The
+# MD5 hash of the file that writeLines() writes differs between platforms,
+# because the line ends in CRLF on Windows and in LF on Linux. The test
+# compares with this copy instead of with a literal.
+staging_name_4c94ae6 <- function(live_name) {
+  suffix <- "_cs9stg"
+  if (nchar(live_name, type = "bytes") + nchar(suffix) <= 63L) {
+    return(paste0(live_name, suffix))
+  }
+  f <- tempfile()
+  on.exit(unlink(f), add = TRUE)
+  writeLines(live_name, f, useBytes = TRUE)
+  hash <- substr(unname(tools::md5sum(f)), 1, 8)
+  return(paste0(
+    run_cut_bytes(live_name, 63L - nchar(suffix) - 9L),
+    "_",
+    hash,
+    suffix
+  ))
+}
+
 test_that("(b) run_staging_name gives the same names as before the refactor", {
   expect_equal(run_staging_name("anon_short"), "anon_short_cs9stg")
-  expect_equal(
-    run_staging_name(long_a),
-    "anon_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_5dccc905_cs9stg"
-  )
   multibyte <- paste0("anon_", strrep("ø", 40))
+  for (x in c(long_a, multibyte)) {
+    got <- run_staging_name(x)
+    expect_equal(got, staging_name_4c94ae6(x))
+    expect_lte(nchar(got, type = "bytes"), 63L)
+    expect_true(endsWith(got, "_cs9stg"))
+    expect_match(got, "_[0-9a-f]{8}_cs9stg$")
+  }
   expect_equal(
-    run_staging_name(multibyte),
-    paste0("anon_", strrep("ø", 21), "_8bcbe289_cs9stg")
+    substr(run_staging_name(long_a), 1, 47),
+    "anon_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
   )
 })
 
