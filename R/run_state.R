@@ -104,7 +104,7 @@ run_injected_fields <- function(built_by_cs9) {
 
 # The id of a plan: the MD5 hash of the argsets of its analyses, without the
 # injected fields. plnr names each analysis with a new UUID on every build, so
-# the names are dropped. A file holds the text, because base R hashes files.
+# the names are dropped.
 run_plan_id <- function(plan, injected) {
   argsets <- unname(lapply(plan$analyses, function(a) {
     x <- a$argset
@@ -120,9 +120,17 @@ run_plan_id <- function(plan, injected) {
       "digits17"
     )
   )
+  return(run_md5_lines(text))
+}
+
+# The MD5 hash of the lines `x`, each in UTF-8 and ending in LF. It is the
+# same on every platform. writeLines() to a text file ends each line in CRLF
+# on Windows, so its hash differed between Windows and Linux. A file holds the
+# bytes, because base R hashes files.
+run_md5_lines <- function(x) {
   f <- tempfile()
   on.exit(unlink(f), add = TRUE)
-  writeLines(text, f, useBytes = TRUE)
+  writeBin(charToRaw(paste0(enc2utf8(x), "\n", collapse = "")), f)
   return(unname(tools::md5sum(f)))
 }
 
