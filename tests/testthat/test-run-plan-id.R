@@ -27,10 +27,16 @@ plan_id_linux <- function(plan, injected) {
 }
 
 test_that("run_plan_id gives the Linux id on every platform", {
-  plan <- list(analyses = list(
-    a = list(argset = list(location_code = "norge", age = "total", today = 1)),
-    b = list(argset = list(location_code = "county_nor03", x = strrep("y", 90)))
-  ))
+  plan <- list(
+    analyses = list(
+      a = list(
+        argset = list(location_code = "norge", age = "total", today = 1)
+      ),
+      b = list(
+        argset = list(location_code = "county_nor03", x = strrep("y", 90))
+      )
+    )
+  )
   got <- run_plan_id(plan, injected = "today")
   expect_identical(got, plan_id_linux(plan, injected = "today"))
   expect_match(got, "^[0-9a-f]{32}$")
