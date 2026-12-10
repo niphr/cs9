@@ -1,3 +1,7 @@
+# Version 26.12.12
+
+- cs9 needs csdb 2026.12.10, which requires S7 1.0.0 or later. Under S7 0.2.2 a csdb call that looked up an S7 method, for example a partitioned insert, stopped with "Can't find property <S7_generic>@dispatch_args".
+
 # Version 26.12.11
 
 - The id of a plan had a different hash on Windows and on Linux, for the same reason as the staging names in 26.12.10. A run started on one platform and resumed on the other stopped with the error "the plan list changed between attempts of one run". cs9 now hashes the lines of the plan in UTF-8, each ending in LF, on every platform. Linux ids did not change. Windows ids changed, so a run in progress on Windows at the upgrade stopped with the same error, and needed a new `run_key` (#5).
