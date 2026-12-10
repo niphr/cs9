@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 26.12.10
+
+- A staging or shadow table name that cs9 cut to fit 63 bytes had a
+  different hash on Windows and on Linux, because the hashed file ended
+  in CRLF on Windows. A run started on one platform did not find its
+  staging table on the other. cs9 now hashes the name and one LF on
+  every platform. Linux names did not change. Windows names of live
+  tables longer than 56 bytes changed, so a run in progress on Windows
+  at the upgrade did not find its staging table
+  ([\#5](https://github.com/niphr/cs9/issues/5)).
+
 ## Version 26.12.5
 
 - Added `swap_from_tbl(x)` to `DBTableExtended_v9` and
