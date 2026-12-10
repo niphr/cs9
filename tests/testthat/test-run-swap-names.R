@@ -17,10 +17,10 @@ test_that("(a) run_shadow_name adds _cs9swp, and cuts and hashes a long name", {
   expect_false(run_shadow_name(long_d) == run_shadow_name(long_e))
 })
 
-# The 26.12.4 algorithm of run_staging_name, the body at commit 4c94ae6. The
-# MD5 hash of the file that writeLines() writes differs between platforms,
-# because the line ends in CRLF on Windows and in LF on Linux. The test
-# compares with this copy instead of with a literal.
+# The 26.12.4 algorithm of run_staging_name, the body at commit 4c94ae6, as it
+# ran on Linux. That version hashed the file that writeLines() writes, and the
+# line ended in LF on Linux and in CRLF on Windows. This copy writes in binary
+# mode, so the line ends in LF on every platform.
 staging_name_4c94ae6 <- function(live_name) {
   suffix <- "_cs9stg"
   if (nchar(live_name, type = "bytes") + nchar(suffix) <= 63L) {
@@ -28,7 +28,9 @@ staging_name_4c94ae6 <- function(live_name) {
   }
   f <- tempfile()
   on.exit(unlink(f), add = TRUE)
-  writeLines(live_name, f, useBytes = TRUE)
+  con <- file(f, "wb")
+  writeLines(live_name, con, useBytes = TRUE)
+  close(con)
   hash <- substr(unname(tools::md5sum(f)), 1, 8)
   return(paste0(
     run_cut_bytes(live_name, 63L - nchar(suffix) - 9L),
@@ -51,6 +53,11 @@ test_that("(b) run_staging_name gives the same names as before the refactor", {
   expect_equal(
     substr(run_staging_name(long_a), 1, 47),
     "anon_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  )
+  # The name that Linux gave in GitHub Actions run 47460195739 (issue #5).
+  expect_equal(
+    run_staging_name(long_a),
+    "anon_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_802b34af_cs9stg"
   )
 })
 

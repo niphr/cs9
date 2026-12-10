@@ -286,14 +286,15 @@ run_staging_name <- function(live_name) {
 
 # The live name and `suffix`. A live name that leaves no room under the
 # 63-byte PostgreSQL limit is cut, and 8 characters of its MD5 hash keep the
-# name unique.
+# name unique. The hash is of the UTF-8 bytes of the name and one LF, on every
+# platform. That is the file that writeLines() wrote on Linux up to 26.12.5.
 run_suffixed_name <- function(live_name, suffix) {
   if (nchar(live_name, type = "bytes") + nchar(suffix) <= 63L) {
     return(paste0(live_name, suffix))
   }
   f <- tempfile()
   on.exit(unlink(f), add = TRUE)
-  writeLines(live_name, f, useBytes = TRUE)
+  writeBin(c(charToRaw(enc2utf8(live_name)), as.raw(10L)), f)
   hash <- substr(unname(tools::md5sum(f)), 1, 8)
   return(paste0(
     run_cut_bytes(live_name, 63L - nchar(suffix) - 9L),
