@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 26.12.12
+
+- cs9 needs csdb 2026.12.10, which requires S7 1.0.0 or later. Under S7
+  0.2.2 a csdb call that looked up an S7 method, for example a
+  partitioned insert, stopped with “Can’t find property @dispatch_args”.
+
 ## Version 26.12.11
 
 - The id of a plan had a different hash on Windows and on Linux, for the

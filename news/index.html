@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.11</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,10 @@
       <small>Source: <a href="https://github.com/niphr/cs9/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.12.12" id="version-261212">Version 26.12.12<a class="anchor" aria-label="anchor" href="#version-261212"></a></h2>
+<ul><li>cs9 needs csdb 2026.12.10, which requires S7 1.0.0 or later. Under S7 0.2.2 a csdb call that looked up an S7 method, for example a partitioned insert, stopped with “Can’t find property <s7_generic>@dispatch_args”.</s7_generic></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.12.11" id="version-261211">Version 26.12.11<a class="anchor" aria-label="anchor" href="#version-261211"></a></h2>
 <ul><li>The id of a plan had a different hash on Windows and on Linux, for the same reason as the staging names in 26.12.10. A run started on one platform and resumed on the other stopped with the error “the plan list changed between attempts of one run”. cs9 now hashes the lines of the plan in UTF-8, each ending in LF, on every platform. Linux ids did not change. Windows ids changed, so a run in progress on Windows at the upgrade stopped with the same error, and needed a new <code>run_key</code> (<a href="https://github.com/niphr/cs9/issues/5" class="external-link">#5</a>).</li>
