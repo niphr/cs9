@@ -1,5 +1,16 @@
 # Changelog
 
+## Version 26.12.11
+
+- The id of a plan had a different hash on Windows and on Linux, for the
+  same reason as the staging names in 26.12.10. A run started on one
+  platform and resumed on the other stopped with the error “the plan
+  list changed between attempts of one run”. cs9 now hashes the lines of
+  the plan in UTF-8, each ending in LF, on every platform. Linux ids did
+  not change. Windows ids changed, so a run in progress on Windows at
+  the upgrade stopped with the same error, and needed a new `run_key`
+  ([\#5](https://github.com/niphr/cs9/issues/5)).
+
 ## Version 26.12.10
 
 - A staging or shadow table name that cs9 cut to fit 63 bytes had a

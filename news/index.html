@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.11</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,10 @@
       <small>Source: <a href="https://github.com/niphr/cs9/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.12.11" id="version-261211">Version 26.12.11<a class="anchor" aria-label="anchor" href="#version-261211"></a></h2>
+<ul><li>The id of a plan had a different hash on Windows and on Linux, for the same reason as the staging names in 26.12.10. A run started on one platform and resumed on the other stopped with the error “the plan list changed between attempts of one run”. cs9 now hashes the lines of the plan in UTF-8, each ending in LF, on every platform. Linux ids did not change. Windows ids changed, so a run in progress on Windows at the upgrade stopped with the same error, and needed a new <code>run_key</code> (<a href="https://github.com/niphr/cs9/issues/5" class="external-link">#5</a>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.12.10" id="version-261210">Version 26.12.10<a class="anchor" aria-label="anchor" href="#version-261210"></a></h2>
 <ul><li>A staging or shadow table name that cs9 cut to fit 63 bytes had a different hash on Windows and on Linux, because the hashed file ended in CRLF on Windows. A run started on one platform did not find its staging table on the other. cs9 now hashes the name and one LF on every platform. Linux names did not change. Windows names of live tables longer than 56 bytes changed, so a run in progress on Windows at the upgrade did not find its staging table (<a href="https://github.com/niphr/cs9/issues/5" class="external-link">#5</a>).</li>
