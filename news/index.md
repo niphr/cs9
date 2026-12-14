@@ -1,5 +1,15 @@
 # Changelog
 
+## Version 26.12.14
+
+- New `run_discard(tables)` removes every staged row and every done mark
+  of the run with a `run_key` in progress. The next attempt with the
+  same key then runs every plan again, instead of skipping the plans
+  that are done. Call it in the last plan or in `action_after_fn`, just
+  before a failed check of the staged rows stops the run. On 2026-12-14
+  a norsyss.cs9 import failed its check of the staged rows, and its two
+  retries checked the same staged rows again rather than pull NHN again.
+
 ## Version 26.12.12
 
 - cs9 needs csdb 2026.12.10, which requires S7 1.0.0 or later. Under S7

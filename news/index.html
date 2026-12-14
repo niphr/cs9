@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,10 @@
       <small>Source: <a href="https://github.com/niphr/cs9/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.12.14" id="version-261214">Version 26.12.14<a class="anchor" aria-label="anchor" href="#version-261214"></a></h2>
+<ul><li>New <code>run_discard(tables)</code> removes every staged row and every done mark of the run with a <code>run_key</code> in progress. The next attempt with the same key then runs every plan again, instead of skipping the plans that are done. Call it in the last plan or in <code>action_after_fn</code>, just before a failed check of the staged rows stops the run. On 2026-12-14 a norsyss.cs9 import failed its check of the staged rows, and its two retries checked the same staged rows again rather than pull NHN again.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.12.12" id="version-261212">Version 26.12.12<a class="anchor" aria-label="anchor" href="#version-261212"></a></h2>
 <ul><li>cs9 needs csdb 2026.12.10, which requires S7 1.0.0 or later. Under S7 0.2.2 a csdb call that looked up an S7 method, for example a partitioned insert, stopped with “Can’t find property <s7_generic>@dispatch_args”.</s7_generic></li>
