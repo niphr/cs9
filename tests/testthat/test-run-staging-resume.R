@@ -384,3 +384,39 @@ test_that("a new run_key removes what a failed run with another key staged", {
   expect_equal(got$n, expected_rows(1:4)$n + 50L)
   expect_equal(staged_count(out), 0)
 })
+
+test_that("run_discard() makes the next attempt run every plan again", {
+  db <- local_staging_db()
+  out <- new_stage_out(db, "plain")
+  seed_old_rows(out)
+  ctl <- local_stage_ctl()
+  task <- new_stage_task(out)
+
+  # The last plan finds that the data of the run are wrong. It discards the
+  # run and then fails, as a check of the staged rows does.
+  ctl$hooks[["4"]] <- function(tables, argset) {
+    if (isTRUE(ctl$discard)) {
+      cs9::run_discard(tables)
+    }
+  }
+  ctl$discard <- TRUE
+  ctl$fail <- 4L
+  err1 <- run_attempt(task, run_key = "discard")
+  expect_s3_class(err1, "error")
+  expect_equal(live_rows(out), old_rows())
+  expect_equal(nrow(store_rows("cs9_run_plan_done", "discard")), 0L)
+
+  ctl$discard <- FALSE
+  ctl$fail <- integer()
+  err2 <- run_attempt(task, run_key = "discard")
+
+  expect_null(err2)
+  # Without run_discard(), the retry would skip plans 2 and 3.
+  expect_equal(stage_calls(ctl, 4), c(2L, 2L, 2L, 2L))
+  expect_equal(live_rows(out), expected_rows(1:4))
+  expect_equal(staged_count(out), 0)
+})
+
+test_that("run_discard() outside a run with a run_key does nothing", {
+  expect_false(run_discard(list()))
+})

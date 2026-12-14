@@ -59,6 +59,47 @@ run_today <- function() {
   return(run_clock_today())
 }
 
+#' Discard the staged work of the task run
+#'
+#' @description
+#' Removes every staged row and every done mark of the run with a `run_key`
+#' in progress. The next attempt with the same key then runs every plan
+#' again. Without this call, a retry skips each plan that is done.
+#'
+#' @details
+#' Call it in the last plan or in `action_after_fn`, just before the action
+#' stops the run. Use it when the run finds that the data it pulled are
+#' wrong, for example when a check of the staged rows fails because a source
+#' was incomplete. A retry then pulls the data again instead of checking the
+#' same rows again.
+#'
+#' The run keeps its date and its plan list. A forked plan MUST NOT call it.
+#'
+#' @param tables The `tables` argument of the action.
+#' @return `TRUE` when it discarded a run, `FALSE` outside a run with a
+#'   `run_key`. Invisibly.
+#' @export
+run_discard <- function(tables) {
+  state <- config$run
+  if (is.null(state) || is.null(state$conn)) {
+    return(invisible(FALSE))
+  }
+  if (!identical(Sys.getpid(), state$pid)) {
+    stop(
+      "cs9: run_discard() MUST be called in the last plan or in ",
+      "action_after_fn, not in a forked plan",
+      call. = FALSE
+    )
+  }
+  run_clear_plans(
+    state$conn$autoconnection,
+    state,
+    run_targets(tables)$targets,
+    keep = character()
+  )
+  return(invisible(TRUE))
+}
+
 # The rule against a tab, a line break and a double quote dates from the
 # PostgreSQL load before csdb 2026.10.17. It wrote the key into a tab-separated
 # file without quotes. The JSON load of today escapes those characters, so the

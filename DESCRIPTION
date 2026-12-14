@@ -1,6 +1,6 @@
 Package: cs9
 Title: A Framework for Real-Time Analysis and Disease Surveillance
-Version: 26.12.12
+Version: 26.12.14
 Authors@R:
     c(
       person(
@@ -61,4 +61,4 @@ VignetteBuilder: knitr
 Encoding: UTF-8
 Config/Needs/website: niphr/cstemplate
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1
