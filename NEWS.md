@@ -1,3 +1,7 @@
+# Version 26.12.25
+
+- Removed the five RStudio addins. Four inserted code that called functions cs9 no longer has. The fifth set an environment variable of Sykdomspulsen. `vignette("creating-a-task")` has a template of a task.
+
 # Version 26.12.24
 
 - Bug fix: `get_config_tasks_stats(last_run = TRUE)` returns the latest run of each task. It ignored `last_run` before, and returned every run.

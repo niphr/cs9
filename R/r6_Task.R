@@ -876,33 +876,6 @@ Task <- R6::R6Class(
           mc.cores = 2
         )
       )
-      # y <- foreach(x = self$plans[plans_index]) %dopar% {
-      #   data.table::setDTthreads(1)
-      #
-      #   for (s in tables) s$connect()
-      #   x$set_progressor(pb)
-      #   retval <- x$run_all(tables = tables)
-      #
-      #   if (upsert_at_end_of_each_plan) {
-      #     retval <- rbindlist(retval)
-      #     tables$output$upsert_data(retval, verbose = F)
-      #   }
-      #
-      #   if (insert_at_end_of_each_plan) {
-      #     retval <- rbindlist(retval)
-      #     tables$output$insert_data(retval, verbose = F)
-      #   }
-      #   rm("retval")
-      #   for (s in tables) s$db_disconnect()
-      #
-      #   # ***************************** #
-      #   # NEVER DELETE gc()             #
-      #   # IT CAUSES 2x SPEEDUP          #
-      #   # AND 10x MEMORY EFFICIENCY     #
-      #   gc() #
-      #   # ***************************** #
-      #   1
-      # }
     }
   )
 )
