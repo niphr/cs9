@@ -1,5 +1,11 @@
 # Changelog
 
+## Version 26.12.23
+
+- The methods of the R6 classes are back in the class bodies. The shared
+  static checks now score each R6 method on its own, so the `$set()`
+  calls of 26.12.22 are not needed. No method changed.
+
 ## Version 26.12.22
 
 - No function or class definition now has a cyclomatic complexity

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.22</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.23</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,10 @@
       <small>Source: <a href="https://github.com/niphr/cs9/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.12.23" id="version-261223">Version 26.12.23<a class="anchor" aria-label="anchor" href="#version-261223"></a></h2>
+<ul><li>The methods of the R6 classes are back in the class bodies. The shared static checks now score each R6 method on its own, so the <code>$set()</code> calls of 26.12.22 are not needed. No method changed.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.12.22" id="version-261222">Version 26.12.22<a class="anchor" aria-label="anchor" href="#version-261222"></a></h2>
 <ul><li>No function or class definition now has a cyclomatic complexity above 15. The complex R6 methods moved from the class bodies into <code>$set()</code> calls, and long functions became shorter ones. The static checks now run without exemptions.</li>
