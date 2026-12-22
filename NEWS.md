@@ -1,3 +1,8 @@
+# Version 26.12.22
+
+- No function or class definition now has a cyclomatic complexity above 15. The complex R6 methods moved from the class bodies into `$set()` calls, and long functions became shorter ones. The static checks now run without exemptions.
+- With `cores = NA`, a task with one plan ran on 1 core. Before, it stopped with an error, although a task with two or three plans ran.
+
 # Version 26.12.14
 
 - New `run_discard(tables)` removes every staged row and every done mark of the run with a `run_key` in progress. The next attempt with the same key then runs every plan again, instead of skipping the plans that are done. Call it in the last plan or in `action_after_fn`, just before a failed check of the staged rows stops the run. On 2026-12-14 a norsyss.cs9 import failed its check of the staged rows, and its two retries checked the same staged rows again rather than pull NHN again.

@@ -60,9 +60,9 @@ passes to \code{run_task()}.}
     \item \href{#method-TaskJob-start}{\code{TaskJob$start()}}
     \item \href{#method-TaskJob-is_alive}{\code{TaskJob$is_alive()}}
     \item \href{#method-TaskJob-status}{\code{TaskJob$status()}}
-    \item \href{#method-TaskJob-wait}{\code{TaskJob$wait()}}
     \item \href{#method-TaskJob-kill}{\code{TaskJob$kill()}}
     \item \href{#method-TaskJob-tail}{\code{TaskJob$tail()}}
+    \item \href{#method-TaskJob-wait}{\code{TaskJob$wait()}}
     \item \href{#method-TaskJob-clone}{\code{TaskJob$clone()}}
   }
 }
@@ -150,31 +150,6 @@ background process.
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TaskJob-wait"></a>}}
-\if{latex}{\out{\hypertarget{method-TaskJob-wait}{}}}
-\subsection{\code{TaskJob$wait()}}{
-  Block the current session until the background task finishes or the
-timeout expires. This method drains the \pkg{later} event loop while it
-waits.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TaskJob$wait(timeout_s = 600)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{timeout_s}}{Numeric. Maximum number of seconds to wait. Defaults to
-\code{600} (10 minutes).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Invisibly returns the \code{TaskJob} object.
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TaskJob-kill"></a>}}
 \if{latex}{\out{\hypertarget{method-TaskJob-kill}{}}}
 \subsection{\code{TaskJob$kill()}}{
@@ -203,6 +178,31 @@ waits.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{n}}{Integer. Number of trailing lines to show. Defaults to \code{20}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns the \code{TaskJob} object.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TaskJob-wait"></a>}}
+\if{latex}{\out{\hypertarget{method-TaskJob-wait}{}}}
+\subsection{\code{TaskJob$wait()}}{
+  Block the current session until the background task finishes or the
+timeout expires. This method drains the \pkg{later} event loop while it
+waits.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TaskJob$wait(timeout_s = 600)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{timeout_s}}{Numeric. Maximum number of seconds to wait. Defaults to
+\code{600} (10 minutes).}
     }
     \if{html}{\out{</div>}}
   }

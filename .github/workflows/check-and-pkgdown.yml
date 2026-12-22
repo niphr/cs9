@@ -12,9 +12,3 @@ jobs:
     permissions:
       contents: write
     uses: niphr/cstemplate/.github/workflows/r-package.yml@main
-    with:
-      lint-allowlist: |
-        R/2_onLoad.R:cyclocomp_linter
-        R/r6_DBPartitionedTableExtended_v9.R:cyclocomp_linter
-        R/r6_Task.R:cyclocomp_linter
-        R/r6_TaskJob.R:cyclocomp_linter

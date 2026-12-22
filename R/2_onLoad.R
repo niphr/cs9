@@ -323,6 +323,63 @@ set_plnr <- function() {
   return(plnr::set_opts(force_verbose = TRUE))
 }
 
+# The names in `vars` whose environment variable is unset or empty.
+missing_env_vars <- function(vars) {
+  return(vars[Sys.getenv(vars) == ""])
+}
+
+# Record one error in the result of validate_environment().
+add_environment_error <- function(result, issue, recommendations) {
+  result$status <- "error"
+  result$issues <- c(result$issues, issue)
+  result$recommendations <- c(result$recommendations, recommendations)
+  return(result)
+}
+
+# Record one error that names every unset variable in `vars`. The result stays
+# as it is when all of them are set.
+check_env_vars <- function(result, vars, label, recommendations) {
+  missing_vars <- missing_env_vars(vars)
+  if (length(missing_vars) == 0) {
+    return(result)
+  }
+  return(add_environment_error(
+    result,
+    paste(label, paste(missing_vars, collapse = ", ")),
+    recommendations
+  ))
+}
+
+# SQLite-specific checks of validate_environment().
+# SQLite ignores CS9_DBCONFIG_USER, CS9_DBCONFIG_PASSWORD and every
+# CS9_DBCONFIG_SCHEMA_*, so none of them is required here.
+validate_environment_sqlite <- function(result) {
+  accesses <- get_db_acess_from_env()
+
+  # setup_database_tables() reads config$dbconfigs$config unconditionally, so
+  # an access list without "config" fails later and obscurely.
+  if (!"config" %in% accesses) {
+    result <- add_environment_error(
+      result,
+      "CS9_DBCONFIG_ACCESS must include 'config'",
+      c(
+        "The four configuration tables are built from the 'config' access",
+        "Set CS9_DBCONFIG_ACCESS to a '/'-separated list that includes config"
+      )
+    )
+  }
+
+  return(check_env_vars(
+    result,
+    paste0("CS9_DBCONFIG_DB_", toupper(accesses)),
+    "Missing SQLite-specific variables:",
+    c(
+      "SQLite stores each access in its own file",
+      "Set CS9_DBCONFIG_DB_<ACCESS> to a file path for every access in CS9_DBCONFIG_ACCESS"
+    )
+  ))
+}
+
 # Internal helper function for environment validation
 validate_environment <- function() {
   result <- list(
@@ -334,151 +391,58 @@ validate_environment <- function() {
   # Tier 1: Always required variables
   # CS9_DBCONFIG_PORT and CS9_DBCONFIG_SERVER are not here: SQLite is a file
   # and reads neither. They are required by tier 2 instead.
-  always_required <- c(
-    "CS9_AUTO",
-    "CS9_PATH",
-    "CS9_DBCONFIG_ACCESS",
-    "CS9_DBCONFIG_DRIVER"
-  )
-
-  missing_vars <- character(0)
-  for (var in always_required) {
-    if (Sys.getenv(var) == "") {
-      missing_vars <- c(missing_vars, var)
-    }
-  }
-
-  if (length(missing_vars) > 0) {
-    result$status <- "error"
-    result$issues <- c(
-      result$issues,
-      paste(
-        "Missing required environment variables:",
-        paste(missing_vars, collapse = ", ")
-      )
-    )
-    result$recommendations <- c(
-      result$recommendations,
+  result <- check_env_vars(
+    result,
+    c(
+      "CS9_AUTO",
+      "CS9_PATH",
+      "CS9_DBCONFIG_ACCESS",
+      "CS9_DBCONFIG_DRIVER"
+    ),
+    "Missing required environment variables:",
+    c(
       "Set required environment variables before loading CS9",
       "Refer to CS9 documentation for environment setup instructions"
     )
-  }
+  )
 
   driver <- Sys.getenv("CS9_DBCONFIG_DRIVER")
-  is_sqlite <- toupper(driver) == "SQLITE"
 
-  # Tier 2: server-based variables (every driver except SQLite)
-  if (!is_sqlite) {
-    server_required <- c(
-      "CS9_DBCONFIG_PORT",
-      "CS9_DBCONFIG_SERVER"
-    )
-
-    missing_server_vars <- character(0)
-    for (var in server_required) {
-      if (Sys.getenv(var) == "") {
-        missing_server_vars <- c(missing_server_vars, var)
-      }
-    }
-
-    if (length(missing_server_vars) > 0) {
-      result$status <- "error"
-      result$issues <- c(
-        result$issues,
-        paste(
-          "Missing server-specific variables:",
-          paste(missing_server_vars, collapse = ", ")
-        )
-      )
-      result$recommendations <- c(
-        result$recommendations,
+  # Tier 2: SQLite variables (matched case-insensitively, as csdb does), or
+  # server variables for every other driver.
+  if (toupper(driver) == "SQLITE") {
+    result <- validate_environment_sqlite(result)
+  } else {
+    result <- check_env_vars(
+      result,
+      c("CS9_DBCONFIG_PORT", "CS9_DBCONFIG_SERVER"),
+      "Missing server-specific variables:",
+      c(
         "Every driver except SQLite connects to a database server",
         "Set CS9_DBCONFIG_SERVER and CS9_DBCONFIG_PORT, or use CS9_DBCONFIG_DRIVER=SQLite"
       )
-    }
-  }
-
-  # Tier 2b: SQLite-specific variables (matched case-insensitively, as csdb does)
-  # SQLite ignores CS9_DBCONFIG_USER, CS9_DBCONFIG_PASSWORD and every
-  # CS9_DBCONFIG_SCHEMA_*, so none of them is required here.
-  if (is_sqlite) {
-    accesses <- get_db_acess_from_env()
-
-    # setup_database_tables() reads config$dbconfigs$config unconditionally, so
-    # an access list without "config" fails later and obscurely.
-    if (!"config" %in% accesses) {
-      result$status <- "error"
-      result$issues <- c(
-        result$issues,
-        "CS9_DBCONFIG_ACCESS must include 'config'"
-      )
-      result$recommendations <- c(
-        result$recommendations,
-        "The four configuration tables are built from the 'config' access",
-        "Set CS9_DBCONFIG_ACCESS to a '/'-separated list that includes config"
-      )
-    }
-
-    sqlite_required <- paste0("CS9_DBCONFIG_DB_", toupper(accesses))
-
-    missing_sqlite_vars <- character(0)
-    for (var in sqlite_required) {
-      if (Sys.getenv(var) == "") {
-        missing_sqlite_vars <- c(missing_sqlite_vars, var)
-      }
-    }
-
-    if (length(missing_sqlite_vars) > 0) {
-      result$status <- "error"
-      result$issues <- c(
-        result$issues,
-        paste(
-          "Missing SQLite-specific variables:",
-          paste(missing_sqlite_vars, collapse = ", ")
-        )
-      )
-      result$recommendations <- c(
-        result$recommendations,
-        "SQLite stores each access in its own file",
-        "Set CS9_DBCONFIG_DB_<ACCESS> to a file path for every access in CS9_DBCONFIG_ACCESS"
-      )
-    }
+    )
   }
 
   # Tier 3: PostgreSQL-specific variables (only if using PostgreSQL Unicode driver)
   # CS9_DBCONFIG_PASSWORD is not required: csdb::csdb_set_password_hook() can
   # supply a token per connection instead. An unset password reads as "".
   if (driver == "PostgreSQL Unicode") {
-    postgresql_required <- c(
-      "CS9_DBCONFIG_USER",
-      "CS9_DBCONFIG_SCHEMA_CONFIG",
-      "CS9_DBCONFIG_DB_CONFIG",
-      "CS9_DBCONFIG_SCHEMA_ANON",
-      "CS9_DBCONFIG_DB_ANON"
-    )
-
-    missing_postgresql_vars <- character(0)
-    for (var in postgresql_required) {
-      if (Sys.getenv(var) == "") {
-        missing_postgresql_vars <- c(missing_postgresql_vars, var)
-      }
-    }
-
-    if (length(missing_postgresql_vars) > 0) {
-      result$status <- "error"
-      result$issues <- c(
-        result$issues,
-        paste(
-          "Missing PostgreSQL-specific variables:",
-          paste(missing_postgresql_vars, collapse = ", ")
-        )
-      )
-      result$recommendations <- c(
-        result$recommendations,
+    result <- check_env_vars(
+      result,
+      c(
+        "CS9_DBCONFIG_USER",
+        "CS9_DBCONFIG_SCHEMA_CONFIG",
+        "CS9_DBCONFIG_DB_CONFIG",
+        "CS9_DBCONFIG_SCHEMA_ANON",
+        "CS9_DBCONFIG_DB_ANON"
+      ),
+      "Missing PostgreSQL-specific variables:",
+      c(
         "PostgreSQL Unicode driver requires additional authentication and schema variables",
         "Set PostgreSQL-specific environment variables for database access"
       )
-    }
+    )
   }
 
   return(result)
