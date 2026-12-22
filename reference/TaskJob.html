@@ -33,7 +33,7 @@ $kill() terminates the background process.
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.22</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,9 +145,9 @@ passes to <code>run_task()</code>.</p></dd>
 <li><p><a href="#method-TaskJob-start"><code>TaskJob$start()</code></a></p></li>
 <li><p><a href="#method-TaskJob-is_alive"><code>TaskJob$is_alive()</code></a></p></li>
 <li><p><a href="#method-TaskJob-status"><code>TaskJob$status()</code></a></p></li>
-<li><p><a href="#method-TaskJob-wait"><code>TaskJob$wait()</code></a></p></li>
 <li><p><a href="#method-TaskJob-kill"><code>TaskJob$kill()</code></a></p></li>
 <li><p><a href="#method-TaskJob-tail"><code>TaskJob$tail()</code></a></p></li>
+<li><p><a href="#method-TaskJob-wait"><code>TaskJob$wait()</code></a></p></li>
 <li><p><a href="#method-TaskJob-clone"><code>TaskJob$clone()</code></a></p></li>
 </ul></div><p></p><hr><a id="method-TaskJob-initialize"></a><div class="section">
 <h3 id="taskjob-new-"><code>TaskJob$new()</code><a class="anchor" aria-label="anchor" href="#taskjob-new-"></a></h3>
@@ -226,35 +226,13 @@ background process.</p>
 
 </div>
 
-<p></p><hr><a id="method-TaskJob-wait"></a><div class="section">
-<h3 id="taskjob-wait-"><code>TaskJob$wait()</code><a class="anchor" aria-label="anchor" href="#taskjob-wait-"></a></h3>
-<p>Block the current session until the background task finishes or the
-timeout expires. This method drains the <span class="pkg">later</span> event loop while it
-waits.</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TaskJob</span><span class="op">$</span><span class="fu">wait</span><span class="op">(</span>timeout_s <span class="op">=</span> <span class="fl">600</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>timeout_s</code></dt>
-<dd><p>Numeric. Maximum number of seconds to wait. Defaults to
-<code>600</code> (10 minutes).</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
-<p>Invisibly returns the <code>TaskJob</code> object.</p>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-TaskJob-kill"></a><div class="section">
 <h3 id="taskjob-kill-"><code>TaskJob$kill()</code><a class="anchor" aria-label="anchor" href="#taskjob-kill-"></a></h3>
 <p>Terminate the background process.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TaskJob</span><span class="op">$</span><span class="fu">kill</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
+<h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
 <p>Invisibly returns the <code>TaskJob</code> object.</p>
 </div>
 
@@ -263,12 +241,34 @@ waits.</p><div class="section">
 <p></p><hr><a id="method-TaskJob-tail"></a><div class="section">
 <h3 id="taskjob-tail-"><code>TaskJob$tail()</code><a class="anchor" aria-label="anchor" href="#taskjob-tail-"></a></h3>
 <p>Print the last <code>n</code> lines of the task log file (snapshot, not live).</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TaskJob</span><span class="op">$</span><span class="fu">tail</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>n</code></dt>
 <dd><p>Integer. Number of trailing lines to show. Defaults to <code>20</code>.</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
+<p>Invisibly returns the <code>TaskJob</code> object.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-TaskJob-wait"></a><div class="section">
+<h3 id="taskjob-wait-"><code>TaskJob$wait()</code><a class="anchor" aria-label="anchor" href="#taskjob-wait-"></a></h3>
+<p>Block the current session until the background task finishes or the
+timeout expires. This method drains the <span class="pkg">later</span> event loop while it
+waits.</p><div class="section">
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TaskJob</span><span class="op">$</span><span class="fu">wait</span><span class="op">(</span>timeout_s <span class="op">=</span> <span class="fl">600</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>timeout_s</code></dt>
+<dd><p>Numeric. Maximum number of seconds to wait. Defaults to
+<code>600</code> (10 minutes).</p></dd>
 
 
 </dl><p></p></div>

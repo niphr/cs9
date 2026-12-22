@@ -1,5 +1,14 @@
 # Changelog
 
+## Version 26.12.22
+
+- No function or class definition now has a cyclomatic complexity
+  above 15. The complex R6 methods moved from the class bodies into
+  `$set()` calls, and long functions became shorter ones. The static
+  checks now run without exemptions.
+- With `cores = NA`, a task with one plan ran on 1 core. Before, it
+  stopped with an error, although a task with two or three plans ran.
+
 ## Version 26.12.14
 
 - New `run_discard(tables)` removes every staged row and every done mark

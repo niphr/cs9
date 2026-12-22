@@ -71,11 +71,11 @@ Methods:
 
 - [`TaskJob$status()`](#method-TaskJob-status)
 
-- [`TaskJob$wait()`](#method-TaskJob-wait)
-
 - [`TaskJob$kill()`](#method-TaskJob-kill)
 
 - [`TaskJob$tail()`](#method-TaskJob-tail)
+
+- [`TaskJob$wait()`](#method-TaskJob-wait)
 
 - [`TaskJob$clone()`](#method-TaskJob-clone)
 
@@ -168,28 +168,6 @@ Invisibly returns the `TaskJob` object.
 
 ------------------------------------------------------------------------
 
-### `TaskJob$wait()`
-
-Block the current session until the background task finishes or the
-timeout expires. This method drains the later event loop while it waits.
-
-#### Usage
-
-    TaskJob$wait(timeout_s = 600)
-
-#### Arguments
-
-- `timeout_s`:
-
-  Numeric. Maximum number of seconds to wait. Defaults to `600` (10
-  minutes).
-
-#### Returns
-
-Invisibly returns the `TaskJob` object.
-
-------------------------------------------------------------------------
-
 ### `TaskJob$kill()`
 
 Terminate the background process.
@@ -217,6 +195,28 @@ Print the last `n` lines of the task log file (snapshot, not live).
 - `n`:
 
   Integer. Number of trailing lines to show. Defaults to `20`.
+
+#### Returns
+
+Invisibly returns the `TaskJob` object.
+
+------------------------------------------------------------------------
+
+### `TaskJob$wait()`
+
+Block the current session until the background task finishes or the
+timeout expires. This method drains the later event loop while it waits.
+
+#### Usage
+
+    TaskJob$wait(timeout_s = 600)
+
+#### Arguments
+
+- `timeout_s`:
+
+  Numeric. Maximum number of seconds to wait. Defaults to `600` (10
+  minutes).
 
 #### Returns
 
