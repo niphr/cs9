@@ -18,17 +18,21 @@ get_config_tables_last_updated(table_name = NULL)
 
 ## Value
 
-A data.table containing last updated information with columns:
-table_name, last_updated_datetime, and other tracking metadata.
+A data.table with one row per table and the columns `table_name`, `date`
+and `datetime`. The last two give the latest write.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Get last updated info for all tables
-get_config_tables_last_updated()
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
-# Get info for a specific table
+# No table has been written on this configuration, so the result is empty
+names(get_config_tables_last_updated())
+#> Creating table config_tables_last_updated
+#> [1] "table_name" "date"       "datetime"  
+
+# One table
 get_config_tables_last_updated(table_name = "anon_covid_cases")
-} # }
+#> Empty data.table (0 rows and 3 cols): table_name,date,datetime
 ```

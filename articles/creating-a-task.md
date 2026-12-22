@@ -279,8 +279,8 @@ if(task_name %in% names(ss$tasks)) {
   # Check task completion status
   task_stats <- cs9::get_config_tasks_stats(task = task_name, last_run = TRUE)
   if(nrow(task_stats) > 0) {
-    cat("\nTask execution completed successfully!\n")
-    print(task_stats[, .(task, datetime, status)])
+    cat("\nThe latest run of the task:\n")
+    print(task_stats[, .(task, start_datetime, status)])
   }
 }
 ```
@@ -296,7 +296,7 @@ print(names(ss$tables))
 
 # Get task execution logs  
 recent_logs <- cs9::get_config_log(
-  task = "weather_process_weekly",
+  task = "weather_process_weekly_summary",
   start_date = Sys.Date() - 7
 )
 if(nrow(recent_logs) > 0) {
@@ -308,7 +308,7 @@ if(nrow(recent_logs) > 0) {
 task_performance <- cs9::get_config_tasks_stats(last_run = TRUE)
 if(nrow(task_performance) > 0) {
   cat("\nTask performance summary:\n")
-  print(task_performance[, .(task, datetime, runtime_seconds, status)])
+  print(task_performance[, .(task, start_datetime, runtime_minutes, status)])
 }
 
 # Access data for a specific plan (for debugging)

@@ -9,7 +9,7 @@ by surveillance system identifier, task name, and date range."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,16 +103,29 @@ The function applies <code>start_date</code> and <code>end_date</code> to the <c
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Get all log entries</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A throwaway SQLite configuration, so the example needs no server</span></span></span>
+<span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu"><a href="use_sqlite_default.html">use_sqlite_default</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"cs9_example"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="update_config_log.html">update_config_log</a></span><span class="op">(</span>ss <span class="op">=</span> <span class="st">"weather"</span>, task <span class="op">=</span> <span class="st">"data_import"</span>, message <span class="op">=</span> <span class="st">"Done."</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Done.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating table config_log</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># All log entries</span></span></span>
 <span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Get logs for a specific surveillance system</span></span></span>
+<span class="r-in"><span><span class="co"># The entries of one surveillance system</span></span></span>
 <span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span>ss <span class="op">=</span> <span class="st">"weather"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Get logs for a specific task and date range</span></span></span>
-<span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span>task <span class="op">=</span> <span class="st">"data_import"</span>, start_date <span class="op">=</span> <span class="st">"2024-01-01"</span>, end_date <span class="op">=</span> <span class="st">"2024-12-31"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># The entries of one task from a date onwards</span></span></span>
+<span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span>task <span class="op">=</span> <span class="st">"data_import"</span>, start_date <span class="op">=</span> <span class="st">"2024-01-01"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

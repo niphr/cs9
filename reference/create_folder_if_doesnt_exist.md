@@ -22,8 +22,6 @@ Character string containing the created directory path.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Create a new directory
-create_folder_if_doesnt_exist("/tmp/my_analysis/results")
-} # }
+create_folder_if_doesnt_exist(file.path(tempdir(), "my_analysis", "results"))
+#> /tmp/RtmpNPnnlE/my_analysis/results
 ```

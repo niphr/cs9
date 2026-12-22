@@ -39,11 +39,15 @@ all_hash.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Get all hash data for a specific task
-get_config_data_hash_for_each_plan(task = "covid_analysis")
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
-# Get hash data for specific task and plan
+# No task has run on this configuration, so the result is empty
+get_config_data_hash_for_each_plan(task = "covid_analysis")
+#> Creating table config_data_hash_for_each_plan
+#> Empty data.table (0 rows and 7 cols): task,index_plan,element_tag,date,datetime,element_hash...
+
+# One plan of the task
 get_config_data_hash_for_each_plan(task = "covid_analysis", index_plan = 1)
-} # }
+#> Empty data.table (0 rows and 7 cols): task,index_plan,element_tag,date,datetime,element_hash...
 ```

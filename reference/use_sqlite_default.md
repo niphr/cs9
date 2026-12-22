@@ -58,8 +58,12 @@ variables.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# In a dependent package's .onLoad()
-cs9::use_sqlite_default(file.path(tempdir(), "cs9"))
-} # }
+# A dependent package makes this call in its .onLoad()
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+
+names(cs9::config$dbconfigs)
+#> [1] "config" "anon"  
+names(cs9::config$tables)
+#> [1] "config_log"                     "config_tables_last_updated"    
+#> [3] "config_tasks_stats"             "config_data_hash_for_each_plan"
 ```

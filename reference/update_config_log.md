@@ -45,7 +45,22 @@ This keeps two calls for the same task apart in the key of `config_log`.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-update_config_log(ss = "weather", task = "data_import", message = "Imported dataset successfully.")
-} # }
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+
+update_config_log(
+  ss = "weather",
+  task = "data_import",
+  message = "Imported the dataset."
+)
+#> Imported the dataset.
+get_config_log(task = "data_import")
+#>    auto_interactive      ss        task       date            datetime
+#>              <char>  <char>      <char>     <Date>              <POSc>
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14
+#> 2:      interactive weather data_import 2026-12-22 2026-12-22 10:53:19
+#>                  message
+#>                   <char>
+#> 1:                 Done.
+#> 2: Imported the dataset.
 ```

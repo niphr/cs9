@@ -9,7 +9,7 @@ configuration tracking system."><meta property="og:image" content="https://niphr
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,19 +82,23 @@ If NULL, returns data for all tables.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data.table containing last updated information with columns:
-table_name, last_updated_datetime, and other tracking metadata.</p>
+    <p>A data.table with one row per table and the columns <code>table_name</code>,
+<code>date</code> and <code>datetime</code>. The last two give the latest write.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Get last updated info for all tables</span></span></span>
-<span class="r-in"><span><span class="fu">get_config_tables_last_updated</span><span class="op">(</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A throwaway SQLite configuration, so the example needs no server</span></span></span>
+<span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu"><a href="use_sqlite_default.html">use_sqlite_default</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"cs9_example"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Get info for a specific table</span></span></span>
+<span class="r-in"><span><span class="co"># No table has been written on this configuration, so the result is empty</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu">get_config_tables_last_updated</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Creating table config_tables_last_updated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "table_name" "date"       "datetime"  </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># One table</span></span></span>
 <span class="r-in"><span><span class="fu">get_config_tables_last_updated</span><span class="op">(</span>table_name <span class="op">=</span> <span class="st">"anon_covid_cases"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Empty data.table (0 rows and 3 cols): table_name,date,datetime</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

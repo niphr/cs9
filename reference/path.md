@@ -43,14 +43,20 @@ Character string containing the constructed file path.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Get basic output path
-path("reports", "daily")
+# cs9::config$path is the first part of the path. use_sqlite_default() sets it.
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
-# Create directory if it doesn't exist
-path("reports", "daily", create_dir = TRUE)
+# In interactive mode, "_interactive" follows the first folder
+cs9::path("reports", "daily", auto = FALSE)
+#> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily"
+cs9::path("reports", "daily", auto = TRUE)
+#> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/daily"
 
-# Get path with trailing slash
-path("reports", "daily", trailing_slash = TRUE)
-} # }
+# Create the folder too
+cs9::path("reports", "daily", create_dir = TRUE)
+#> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily"
+
+# With a trailing slash
+cs9::path("reports", "daily", trailing_slash = TRUE)
+#> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily/"
 ```

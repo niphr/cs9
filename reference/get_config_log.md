@@ -44,14 +44,27 @@ to the `date` column of the log entries. Both bounds are inclusive.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Get all log entries
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+update_config_log(ss = "weather", task = "data_import", message = "Done.")
+#> Done.
+#> Creating table config_log
+
+# All log entries
 get_config_log()
+#>    auto_interactive      ss        task       date            datetime message
+#>              <char>  <char>      <char>     <Date>              <POSc>  <char>
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.
 
-# Get logs for a specific surveillance system
+# The entries of one surveillance system
 get_config_log(ss = "weather")
+#>    auto_interactive      ss        task       date            datetime message
+#>              <char>  <char>      <char>     <Date>              <POSc>  <char>
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.
 
-# Get logs for a specific task and date range
-get_config_log(task = "data_import", start_date = "2024-01-01", end_date = "2024-12-31")
-} # }
+# The entries of one task from a date onwards
+get_config_log(task = "data_import", start_date = "2024-01-01")
+#>    auto_interactive      ss        task       date            datetime message
+#>              <char>  <char>      <char>     <Date>              <POSc>  <char>
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.
 ```

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.23</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,6 +58,12 @@
       <small>Source: <a href="https://github.com/niphr/cs9/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="26.12.24" id="version-261224">Version 26.12.24<a class="anchor" aria-label="anchor" href="#version-261224"></a></h2>
+<ul><li>Bug fix: <code>get_config_tasks_stats(last_run = TRUE)</code> returns the latest run of each task. It ignored <code>last_run</code> before, and returned every run.</li>
+<li>The examples of nine help pages now run, without a database server.</li>
+<li>Corrected the documented columns of <code><a href="../reference/get_config_tasks_stats.html">get_config_tasks_stats()</a></code> and <code><a href="../reference/get_config_tables_last_updated.html">get_config_tables_last_updated()</a></code>, also in the vignette on creating a task.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="26.12.23" id="version-261223">Version 26.12.23<a class="anchor" aria-label="anchor" href="#version-261223"></a></h2>
 <ul><li>The methods of the R6 classes are back in the class bodies. The shared static checks now score each R6 method on its own, so the <code>$set()</code> calls of 26.12.22 are not needed. No method changed.</li>
