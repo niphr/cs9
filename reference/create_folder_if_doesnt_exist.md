@@ -23,5 +23,5 @@ Character string containing the created directory path.
 
 ``` r
 create_folder_if_doesnt_exist(file.path(tempdir(), "my_analysis", "results"))
-#> /tmp/RtmpNPnnlE/my_analysis/results
+#> /tmp/RtmpUbqJIB/my_analysis/results
 ```

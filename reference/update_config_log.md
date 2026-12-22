@@ -57,8 +57,8 @@ update_config_log(
 get_config_log(task = "data_import")
 #>    auto_interactive      ss        task       date            datetime
 #>              <char>  <char>      <char>     <Date>              <POSc>
-#> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14
-#> 2:      interactive weather data_import 2026-12-22 2026-12-22 10:53:19
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07
+#> 2:      interactive weather data_import 2026-12-22 2026-12-22 17:57:12
 #>                  message
 #>                   <char>
 #> 1:                 Done.

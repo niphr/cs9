@@ -9,7 +9,7 @@ by surveillance system identifier, task name, and date range."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,19 +113,19 @@ The function applies <code>start_date</code> and <code>end_date</code> to the <c
 <span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The entries of one surveillance system</span></span></span>
 <span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span>ss <span class="op">=</span> <span class="st">"weather"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The entries of one task from a date onwards</span></span></span>
 <span class="r-in"><span><span class="fu">get_config_log</span><span class="op">(</span>task <span class="op">=</span> <span class="st">"data_import"</span>, start_date <span class="op">=</span> <span class="st">"2024-01-01"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    auto_interactive      ss        task       date            datetime message</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              &lt;char&gt;  &lt;char&gt;      &lt;char&gt;     &lt;Date&gt;              &lt;POSc&gt;  &lt;char&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 10:53:14   Done.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

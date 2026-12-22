@@ -9,7 +9,7 @@ with automatic switching between production and interactive modes."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">cs9</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">26.12.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -112,17 +112,17 @@ Defaults to the current cs9::config$is_auto setting.</p></dd>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># In interactive mode, "_interactive" follows the first folder</span></span></span>
 <span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu">path</span><span class="op">(</span><span class="st">"reports"</span>, <span class="st">"daily"</span>, auto <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily"</span>
 <span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu">path</span><span class="op">(</span><span class="st">"reports"</span>, <span class="st">"daily"</span>, auto <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/daily"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/daily"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Create the folder too</span></span></span>
 <span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu">path</span><span class="op">(</span><span class="st">"reports"</span>, <span class="st">"daily"</span>, create_dir <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily"</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># With a trailing slash</span></span></span>
 <span class="r-in"><span><span class="fu">cs9</span><span class="fu">::</span><span class="fu">path</span><span class="op">(</span><span class="st">"reports"</span>, <span class="st">"daily"</span>, trailing_slash <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpNPnnlE/cs9_example/reports/_interactive/daily/"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily/"</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
