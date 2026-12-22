@@ -48,15 +48,15 @@ cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
 # In interactive mode, "_interactive" follows the first folder
 cs9::path("reports", "daily", auto = FALSE)
-#> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily"
+#> [1] "/tmp/RtmpyV8ooc/cs9_example/reports/_interactive/daily"
 cs9::path("reports", "daily", auto = TRUE)
-#> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/daily"
+#> [1] "/tmp/RtmpyV8ooc/cs9_example/reports/daily"
 
 # Create the folder too
 cs9::path("reports", "daily", create_dir = TRUE)
-#> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily"
+#> [1] "/tmp/RtmpyV8ooc/cs9_example/reports/_interactive/daily"
 
 # With a trailing slash
 cs9::path("reports", "daily", trailing_slash = TRUE)
-#> [1] "/tmp/RtmpUbqJIB/cs9_example/reports/_interactive/daily/"
+#> [1] "/tmp/RtmpyV8ooc/cs9_example/reports/_interactive/daily/"
 ```

@@ -54,17 +54,17 @@ update_config_log(ss = "weather", task = "data_import", message = "Done.")
 get_config_log()
 #>    auto_interactive      ss        task       date            datetime message
 #>              <char>  <char>      <char>     <Date>              <POSc>  <char>
-#> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 19:02:14   Done.
 
 # The entries of one surveillance system
 get_config_log(ss = "weather")
 #>    auto_interactive      ss        task       date            datetime message
 #>              <char>  <char>      <char>     <Date>              <POSc>  <char>
-#> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 19:02:14   Done.
 
 # The entries of one task from a date onwards
 get_config_log(task = "data_import", start_date = "2024-01-01")
 #>    auto_interactive      ss        task       date            datetime message
 #>              <char>  <char>      <char>     <Date>              <POSc>  <char>
-#> 1:      interactive weather data_import 2026-12-22 2026-12-22 17:57:07   Done.
+#> 1:      interactive weather data_import 2026-12-22 2026-12-22 19:02:14   Done.
 ```
