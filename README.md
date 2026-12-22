@@ -1,13 +1,32 @@
 # cs9 <a href="https://niphr.github.io/cs9/"><img src="man/figures/logo.png" align="right" width="120" /></a>
 
-[![CRAN status](https://www.r-pkg.org/badges/version/cs9)](https://cran.r-project.org/package=cs9)
-[![CRAN downloads](https://cranlogs.r-pkg.org/badges/cs9)](https://cran.r-project.org/package=cs9)
-
 ## Overview 
 
 [Core Surveillance 9](https://niphr.github.io/cs9/) ("cs9") is a free and open-source framework for real-time analysis and disease surveillance.
 
-Read the introduction vignette [here](https://niphr.github.io/cs9/articles/cs9.html) or run `help(package="cs9")`.
+## Installation
+
+cs9 is not on CRAN. Install it from the niphr r-universe:
+
+```r
+install.packages(
+  "cs9",
+  repos = c("https://niphr.r-universe.dev", "https://cloud.r-project.org")
+)
+```
+
+## Which page do I want?
+
+| To | Read |
+|---|---|
+| Learn the concepts | [Introduction](https://niphr.github.io/cs9/articles/cs9.html) |
+| Set up the environment variables and the database | [Installation](https://niphr.github.io/cs9/articles/installation.html) |
+| Write a task | [Creating a task](https://niphr.github.io/cs9/articles/creating-a-task.html) |
+| Choose the plans and analyses of a task | [Task shapes](https://niphr.github.io/cs9/articles/task-shapes.html) |
+| Know what happens when a task runs | [How a task runs](https://niphr.github.io/cs9/articles/how-a-task-runs.html) |
+| Replace a table that people read | [Rebuilding a table safely](https://niphr.github.io/cs9/articles/rebuilding-a-table-safely.html) |
+| Run a task on synthetic data | [Synthetic data](https://niphr.github.io/cs9/articles/synthetic-data.html) |
+| See a whole project | [cs9example](https://niphr.github.io/cs9example/) |
 
 ## Databases
 

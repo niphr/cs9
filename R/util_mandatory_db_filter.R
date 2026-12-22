@@ -32,16 +32,17 @@
 #' @return The filtered object in the same class as \code{.data}.
 #'
 #' @examples
-#' \dontrun{
-#' # Inside a data_selector function, filter a remote table before collecting:
-#' d <- schema$anon_covid_cases$tbl() |>
-#'   mandatory_db_filter(
-#'     granularity_time = "isoweek",
-#'     granularity_geo  = "county",
-#'     age_not          = "total"
-#'   ) |>
-#'   dplyr::collect()
-#' }
+#' d <- data.frame(
+#'   granularity_geo = c("nation", "county", "county"),
+#'   location_code = c("nation_nor", "county_nor03", "county_nor03"),
+#'   age = c("total", "total", "000_005"),
+#'   cases_n = c(100, 20, 5)
+#' )
+#'
+#' mandatory_db_filter(d, granularity_geo = "county", age_not = "total")
+#'
+#' # In a data selector, `d` is a database table, such as
+#' # tables$anon_covid_cases$tbl(). Call dplyr::collect() after the filter.
 #'
 #' @export
 mandatory_db_filter <- function(

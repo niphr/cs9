@@ -117,3 +117,33 @@ test_that("two hash writes in the same second keep two rows", {
     c(1790000000100, 1790000000300)
   )
 })
+
+test_that("last_run = TRUE gives the latest run of each task", {
+  # Before 26.12.24 the function ignored last_run and returned every run.
+  withr::local_timezone("UTC")
+  local_sqlite_dbconfig()
+  starts <- .POSIXct(1790000000 + c(60, 0, 30), tz = "UTC")
+  tasks <- c("a", "a", "b")
+  for (i in seq_along(starts)) {
+    update_config_tasks_stats(
+      ss = "cs9test",
+      task = tasks[i],
+      cores_n = 1L,
+      plans_n = 1L,
+      analyses_n = 1L,
+      start_datetime = starts[i],
+      stop_datetime = starts[i] + 0.5,
+      ram_all_cores_mb = 0,
+      ram_per_core_mb = 0,
+      status = "succeeded"
+    )
+  }
+
+  expect_equal(nrow(get_config_tasks_stats()), 3L)
+
+  a <- get_config_tasks_stats(task = "a", last_run = TRUE)
+  expect_equal(as_ms(a$start_datetime), 1790000060000)
+
+  latest <- get_config_tasks_stats(last_run = TRUE)
+  expect_equal(sort(latest$task), c("a", "b"))
+})

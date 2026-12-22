@@ -17,9 +17,6 @@ Creates a directory and all necessary parent directories if they don't
 already exist.
 }
 \examples{
-\dontrun{
-# Create a new directory
-create_folder_if_doesnt_exist("/tmp/my_analysis/results")
-}
+create_folder_if_doesnt_exist(file.path(tempdir(), "my_analysis", "results"))
 
 }

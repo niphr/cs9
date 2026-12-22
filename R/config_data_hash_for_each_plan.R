@@ -80,13 +80,14 @@ config_now <- function() {
 #'   all_hash.
 #'
 #' @examples
-#' \dontrun{
-#' # Get all hash data for a specific task
+#' # A throwaway SQLite configuration, so the example needs no server
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+#'
+#' # No task has run on this configuration, so the result is empty
 #' get_config_data_hash_for_each_plan(task = "covid_analysis")
 #'
-#' # Get hash data for specific task and plan
+#' # One plan of the task
 #' get_config_data_hash_for_each_plan(task = "covid_analysis", index_plan = 1)
-#' }
 #'
 #' @export
 get_config_data_hash_for_each_plan <- function(

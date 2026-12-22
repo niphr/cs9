@@ -1,3 +1,9 @@
+# Version 26.12.24
+
+- Bug fix: `get_config_tasks_stats(last_run = TRUE)` returns the latest run of each task. It ignored `last_run` before, and returned every run.
+- The examples of nine help pages now run, without a database server.
+- Corrected the documented columns of `get_config_tasks_stats()` and `get_config_tables_last_updated()`, also in the vignette on creating a task.
+
 # Version 26.12.23
 
 - The methods of the R6 classes are back in the class bodies. The shared static checks now score each R6 method on its own, so the `$set()` calls of 26.12.22 are not needed. No method changed.

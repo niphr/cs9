@@ -53,23 +53,22 @@ update_config_tasks_stats <- function(
 #'
 #' @param task Character string specifying the task name to filter by. If NULL,
 #'   returns statistics for all tasks.
-#' @param last_run Logical value indicating whether to return only the most
-#'   recent run statistics. If FALSE, returns all historical data.
+#' @param last_run If `TRUE`, only the latest run of each task, by
+#'   `start_datetime`, in each surveillance system. If `FALSE`, every run.
 #'
-#' @return A data.table containing task statistics with columns including:
-#'   task, datetime, runtime_seconds, memory_usage, status, and other metrics.
+#' @return A data.table with one row per run. The columns include `ss`, `task`,
+#'   `start_datetime`, `stop_datetime`, `runtime_minutes`, `ram_all_cores_mb`,
+#'   `ram_per_core_mb` and `status`, which is `"succeeded"` or `"failed"`.
 #'
 #' @examples
-#' \dontrun{
-#' # Get all task statistics
-#' get_config_tasks_stats()
+#' # A throwaway SQLite configuration, so the example needs no server
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 #'
-#' # Get statistics for a specific task
-#' get_config_tasks_stats(task = "covid_analysis")
+#' # No task has run on this configuration, so the table is empty
+#' names(get_config_tasks_stats())
 #'
-#' # Get only the last run for a task
+#' # The latest run of one task
 #' get_config_tasks_stats(task = "covid_analysis", last_run = TRUE)
-#' }
 #'
 #' @export
 get_config_tasks_stats <- function(task = NULL, last_run = FALSE) {
@@ -82,6 +81,10 @@ get_config_tasks_stats <- function(task = NULL, last_run = FALSE) {
     temp <- config$tables$config_tasks_stats$tbl() |>
       dplyr::collect() |>
       as.data.table()
+  }
+  if (last_run) {
+    data.table::setorderv(temp, "start_datetime")
+    temp <- unique(temp, by = c("ss", "task"), fromLast = TRUE)
   }
   return(temp)
 }

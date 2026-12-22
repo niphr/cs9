@@ -1,6 +1,6 @@
 Package: cs9
 Title: A Framework for Real-Time Analysis and Disease Surveillance
-Version: 26.12.23
+Version: 26.12.24
 Authors@R:
     c(
       person(

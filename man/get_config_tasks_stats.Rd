@@ -10,27 +10,26 @@ get_config_tasks_stats(task = NULL, last_run = FALSE)
 \item{task}{Character string specifying the task name to filter by. If NULL,
 returns statistics for all tasks.}
 
-\item{last_run}{Logical value indicating whether to return only the most
-recent run statistics. If FALSE, returns all historical data.}
+\item{last_run}{If \code{TRUE}, only the latest run of each task, by
+\code{start_datetime}, in each surveillance system. If \code{FALSE}, every run.}
 }
 \value{
-A data.table containing task statistics with columns including:
-task, datetime, runtime_seconds, memory_usage, status, and other metrics.
+A data.table with one row per run. The columns include \code{ss}, \code{task},
+\code{start_datetime}, \code{stop_datetime}, \code{runtime_minutes}, \code{ram_all_cores_mb},
+\code{ram_per_core_mb} and \code{status}, which is \code{"succeeded"} or \code{"failed"}.
 }
 \description{
 Retrieves runtime statistics and performance metrics for surveillance tasks
 from the configuration database.
 }
 \examples{
-\dontrun{
-# Get all task statistics
-get_config_tasks_stats()
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
-# Get statistics for a specific task
-get_config_tasks_stats(task = "covid_analysis")
+# No task has run on this configuration, so the table is empty
+names(get_config_tasks_stats())
 
-# Get only the last run for a task
+# The latest run of one task
 get_config_tasks_stats(task = "covid_analysis", last_run = TRUE)
-}
 
 }

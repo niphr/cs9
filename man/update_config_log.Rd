@@ -32,8 +32,14 @@ writes a \code{datetime} at least 4 milliseconds after the previous call.
 This keeps two calls for the same task apart in the key of \code{config_log}.
 }
 \examples{
-\dontrun{
-update_config_log(ss = "weather", task = "data_import", message = "Imported dataset successfully.")
-}
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+
+update_config_log(
+  ss = "weather",
+  task = "data_import",
+  message = "Imported the dataset."
+)
+get_config_log(task = "data_import")
 
 }

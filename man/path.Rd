@@ -32,15 +32,17 @@ Constructs the appropriate folder path for surveillance system results,
 with automatic switching between production and interactive modes.
 }
 \examples{
-\dontrun{
-# Get basic output path
-path("reports", "daily")
+# cs9::config$path is the first part of the path. use_sqlite_default() sets it.
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 
-# Create directory if it doesn't exist
-path("reports", "daily", create_dir = TRUE)
+# In interactive mode, "_interactive" follows the first folder
+cs9::path("reports", "daily", auto = FALSE)
+cs9::path("reports", "daily", auto = TRUE)
 
-# Get path with trailing slash
-path("reports", "daily", trailing_slash = TRUE)
-}
+# Create the folder too
+cs9::path("reports", "daily", create_dir = TRUE)
+
+# With a trailing slash
+cs9::path("reports", "daily", trailing_slash = TRUE)
 
 }

@@ -42,10 +42,11 @@ configuration tables use the \code{config} access.
 }
 
 \examples{
-\dontrun{
-# In a dependent package's .onLoad()
-cs9::use_sqlite_default(file.path(tempdir(), "cs9"))
-}
+# A dependent package makes this call in its .onLoad()
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+
+names(cs9::config$dbconfigs)
+names(cs9::config$tables)
 }
 \seealso{
 \code{\link[=reload_db_config]{reload_db_config()}}, which reads the configuration from the

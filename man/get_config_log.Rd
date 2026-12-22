@@ -27,15 +27,17 @@ The function retrieves entries from the \code{config_log} table in the current c
 The function applies \code{start_date} and \code{end_date} to the \code{date} column of the log entries. Both bounds are inclusive.
 }
 \examples{
-\dontrun{
-# Get all log entries
+# A throwaway SQLite configuration, so the example needs no server
+cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+update_config_log(ss = "weather", task = "data_import", message = "Done.")
+
+# All log entries
 get_config_log()
 
-# Get logs for a specific surveillance system
+# The entries of one surveillance system
 get_config_log(ss = "weather")
 
-# Get logs for a specific task and date range
-get_config_log(task = "data_import", start_date = "2024-01-01", end_date = "2024-12-31")
-}
+# The entries of one task from a date onwards
+get_config_log(task = "data_import", start_date = "2024-01-01")
 
 }

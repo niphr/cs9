@@ -21,9 +21,15 @@
 #' a log entry into the `config_log` table.
 #'
 #' @examples
-#' \dontrun{
-#' update_config_log(ss = "weather", task = "data_import", message = "Imported dataset successfully.")
-#' }
+#' # A throwaway SQLite configuration, so the example needs no server
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+#'
+#' update_config_log(
+#'   ss = "weather",
+#'   task = "data_import",
+#'   message = "Imported the dataset."
+#' )
+#' get_config_log(task = "data_import")
 #'
 #' @export
 update_config_log <- function(
@@ -112,16 +118,18 @@ datetime_ms <- function(x) {
 #' @return A `data.table` containing the filtered log entries.
 #'
 #' @examples
-#' \dontrun{
-#' # Get all log entries
+#' # A throwaway SQLite configuration, so the example needs no server
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+#' update_config_log(ss = "weather", task = "data_import", message = "Done.")
+#'
+#' # All log entries
 #' get_config_log()
 #'
-#' # Get logs for a specific surveillance system
+#' # The entries of one surveillance system
 #' get_config_log(ss = "weather")
 #'
-#' # Get logs for a specific task and date range
-#' get_config_log(task = "data_import", start_date = "2024-01-01", end_date = "2024-12-31")
-#' }
+#' # The entries of one task from a date onwards
+#' get_config_log(task = "data_import", start_date = "2024-01-01")
 #'
 #' @export
 get_config_log <- function(

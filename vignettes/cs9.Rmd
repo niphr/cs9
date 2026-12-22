@@ -737,12 +737,8 @@ example_weather_import_data_from_api_action <- function(data, argset, tables) {
   # tables$TABLE_NAME$drop_all_rows_and_then_upsert_data(d)
 
   # special case that runs after everything
-  # copy to anon_web?
   if(argset$last_analysis == TRUE){
-    # cs9::copy_into_new_table_where(
-    #   table_from = "anon_X",
-    #   table_to = "anon_web_X"
-    # )
+
   }
 }
 ```

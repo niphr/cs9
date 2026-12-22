@@ -15,16 +15,18 @@
 #' @return Character string containing the constructed file path.
 #'
 #' @examples
-#' \dontrun{
-#' # Get basic output path
-#' path("reports", "daily")
+#' # cs9::config$path is the first part of the path. use_sqlite_default() sets it.
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
 #'
-#' # Create directory if it doesn't exist
-#' path("reports", "daily", create_dir = TRUE)
+#' # In interactive mode, "_interactive" follows the first folder
+#' cs9::path("reports", "daily", auto = FALSE)
+#' cs9::path("reports", "daily", auto = TRUE)
 #'
-#' # Get path with trailing slash
-#' path("reports", "daily", trailing_slash = TRUE)
-#' }
+#' # Create the folder too
+#' cs9::path("reports", "daily", create_dir = TRUE)
+#'
+#' # With a trailing slash
+#' cs9::path("reports", "daily", trailing_slash = TRUE)
 #'
 #' @export
 path <- function(
@@ -70,10 +72,7 @@ path <- function(
 #' @return Character string containing the created directory path.
 #'
 #' @examples
-#' \dontrun{
-#' # Create a new directory
-#' create_folder_if_doesnt_exist("/tmp/my_analysis/results")
-#' }
+#' create_folder_if_doesnt_exist(file.path(tempdir(), "my_analysis", "results"))
 #'
 #' @export
 create_folder_if_doesnt_exist <- function(path) {

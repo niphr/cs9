@@ -32,10 +32,11 @@
 #' @seealso [reload_db_config()], which reads the configuration from the
 #'   `CS9_DBCONFIG_*` environment variables.
 #' @examples
-#' \dontrun{
-#' # In a dependent package's .onLoad()
-#' cs9::use_sqlite_default(file.path(tempdir(), "cs9"))
-#' }
+#' # A dependent package makes this call in its .onLoad()
+#' cs9::use_sqlite_default(file.path(tempdir(), "cs9_example"))
+#'
+#' names(cs9::config$dbconfigs)
+#' names(cs9::config$tables)
 use_sqlite_default <- function(dir, access = c("config", "anon")) {
   stopifnot(is.character(dir), length(dir) == 1L, !is.na(dir))
   stopifnot(is.character(access), length(access) >= 1L, !anyNA(access))
