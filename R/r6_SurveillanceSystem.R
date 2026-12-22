@@ -446,7 +446,6 @@ analyses_to_dt <- function(analyses) {
     return(data.table(t(x$argset)))
   })
   retval <- rbindlist(retval)
-  # retval[, index_analysis := 1:.N]
 
   return(retval)
 }
@@ -524,8 +523,6 @@ generic_data_function_factory_v9 <- function(tables, argset, fn_name) {
   force(argset)
   force(fn_name)
   return(function() {
-    # for (i in tables) i$connect()
-    # on.exit(for (i in tables) i$disconnect())
     fn <- plnr::get_anything(fn_name)
     return(fn(argset, tables))
   })
@@ -545,9 +542,6 @@ generic_list_plan_function_factory_v9 <- function(
   force(data_selector_fn_name)
 
   return(function() {
-    # for (i in tables) i$connect()
-    # on.exit(for (i in tables) i$disconnect())
-
     fn <- plnr::get_anything(plan_analysis_fn_name)
     plan_analysis <- fn(universal_argset, tables)
     list_plan <- task_from_config_v9_list_plan(

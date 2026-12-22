@@ -148,7 +148,6 @@ Task <- R6::R6Class(
       outer_context <- csdb::csdb_set_context(paste0(self$name, "|parent"))
       on.exit(csdb::csdb_set_context(outer_context), add = TRUE)
 
-      # task <- tm_get_task("analysis_norsyss_qp_gastro")
       message(glue::glue("task: {self$name}"))
       if (!is.null(self$permission)) {
         if (!self$permission$has_permission()) {
@@ -370,7 +369,6 @@ Task <- R6::R6Class(
         lubridate::now(),
         " *****"
       )
-      # pb <- progressr::progressor(steps = self$plans[[1]]$x_length())
       private$run_sequential(
         plans_index = 1,
         tables = self$tables,
@@ -495,7 +493,6 @@ Task <- R6::R6Class(
       pb = NULL,
       cores
     ) {
-      # for (s in tables) s$connect()
       for (i in seq_along(self$plans[plans_index])) {
         if (!is.null(pb)) {
           self$plans[plans_index][[i]]$set_progressor(pb)
@@ -760,35 +757,6 @@ Task <- R6::R6Class(
         }
       ))
     },
-    # run_parallel = function(plans_index, tables, upsert_at_end_of_each_plan, insert_at_end_of_each_plan, pb){
-    #   y <- foreach(x = self$plans[plans_index]) %dopar% {
-    #     data.table::setDTthreads(1)
-    #
-    #     for (s in tables) s$connect()
-    #     x$set_progressor(pb)
-    #     retval <- x$run_all(tables = tables)
-    #
-    #     if (upsert_at_end_of_each_plan) {
-    #       retval <- rbindlist(retval)
-    #       tables$output$upsert_data(retval, verbose = F)
-    #     }
-    #
-    #     if (insert_at_end_of_each_plan) {
-    #       retval <- rbindlist(retval)
-    #       tables$output$insert_data(retval, verbose = F)
-    #     }
-    #     rm("retval")
-    #     for (s in tables) s$db_disconnect()
-    #
-    #     # ***************************** #
-    #     # NEVER DELETE gc()             #
-    #     # IT CAUSES 2x SPEEDUP          #
-    #     # AND 10x MEMORY EFFICIENCY     #
-    #     gc() #
-    #     # ***************************** #
-    #     1
-    #   }
-    # },
     run_parallel = function(
       plans_index,
       tables,
@@ -796,40 +764,6 @@ Task <- R6::R6Class(
       insert_at_end_of_each_plan,
       pb
     ) {
-      # y <- future.apply::future_lapply(
-      #   self$plans[plans_index],
-      #   function(x, tables, upsert_at_end_of_each_plan, insert_at_end_of_each_plan, pb){
-      #     data.table::setDTthreads(1)
-      #
-      #     for (s in tables) s$connect()
-      #     x$set_progressor(pb)
-      #     retval <- x$run_all(tables = tables)
-      #
-      #     if (upsert_at_end_of_each_plan) {
-      #       retval <- rbindlist(retval)
-      #       tables$output$upsert_data(retval, verbose = F)
-      #     }
-      #
-      #     if (insert_at_end_of_each_plan) {
-      #       retval <- rbindlist(retval)
-      #       tables$output$insert_data(retval, verbose = F)
-      #     }
-      #     rm("retval")
-      #     for (s in tables) s$db_disconnect()
-      #
-      #     # ***************************** #
-      #     # NEVER DELETE gc()             #
-      #     # IT CAUSES 2x SPEEDUP          #
-      #     # AND 10x MEMORY EFFICIENCY     #
-      #     gc() #
-      #     # ***************************** #
-      #     1
-      #   },
-      #   tables = tables,
-      #   upsert_at_end_of_each_plan = upsert_at_end_of_each_plan,
-      #   insert_at_end_of_each_plan = insert_at_end_of_each_plan,
-      #   pb = pb
-      # )
       return(
         y <- pbmcapply::pbmcmapply(
           function(
@@ -841,7 +775,6 @@ Task <- R6::R6Class(
           ) {
             data.table::setDTthreads(1)
 
-            # for (s in tables) s$connect()
             x$set_progressor(pb)
             retval <- x$run_all(tables = tables)
 
@@ -855,8 +788,6 @@ Task <- R6::R6Class(
               tables$output$insert_data(retval, verbose = FALSE)
             }
             rm("retval")
-            # for (s in tables) s$db_disconnect()
-
             # ***************************** #
             # NEVER DELETE gc()             #
             # IT CAUSES 2x SPEEDUP          #

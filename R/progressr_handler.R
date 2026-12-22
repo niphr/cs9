@@ -24,7 +24,6 @@ progressr_handler <- function(interval = 10, clear = FALSE, ...) {
       },
 
       finish = function(...) {
-        # cat("finished...")
       }
     )
   })
