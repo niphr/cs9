@@ -130,11 +130,7 @@ cat('\n**run_task**\n\n'); flush.console()
     #' Check whether the background process is still running.
     #' @return Logical. \code{TRUE} while the background process is alive.
     is_alive = function() {
-      if (is.null(private$.process)) {
-        return(FALSE)
-      } else {
-        return(private$.process$is_alive())
-      }
+      if (is.null(private$.process)) return(FALSE) else return(private$.process$is_alive())
     },
 
     #' @description
@@ -152,6 +148,25 @@ cat('\n**run_task**\n\n'); flush.console()
       ))
       cat(sprintf("Alive:   %s\n", self$is_alive()))
       cat(sprintf("Log:     %s\n", self$log_path))
+      return(invisible(self))
+    },
+
+    #' @description
+    #' Block the current session until the background task finishes or the
+    #' timeout expires. This method drains the \pkg{later} event loop while it
+    #' waits.
+    #' @param timeout_s Numeric. Maximum number of seconds to wait. Defaults to
+    #'   \code{600} (10 minutes).
+    #' @return Invisibly returns the \code{TaskJob} object.
+    wait = function(timeout_s = 600) {
+      if (is.null(private$.process)) {
+        return(invisible(self))
+      }
+      deadline <- Sys.time() + timeout_s
+      while (private$.process$is_alive() && Sys.time() < deadline) {
+        later::run_now(timeoutSecs = 0.5)
+      }
+      later::run_now(timeoutSecs = 0.1)
       return(invisible(self))
     },
 
@@ -190,92 +205,59 @@ cat('\n**run_task**\n\n'); flush.console()
     .schedule_poll = function() {
       poller <- function() private$.poll_once()
       return(later::later(poller, delay = private$.poll_interval))
+    },
+
+    .drain = function() {
+      out <- private$.process$read_output()
+      if (!nzchar(out)) {
+        return()
+      }
+      # Raw log
+      cat(out, file = private$.log_con, sep = "")
+      flush(private$.log_con)
+      # Prefixed console
+      prefix <- paste0("[", self$task_name, "] ")
+      prefixed <- if (isTRUE(private$.last_ended_with_newline)) {
+        paste0(prefix, out)
+      } else {
+        out
+      }
+      prefixed <- gsub("\n(?=.)", paste0("\n", prefix), prefixed, perl = TRUE)
+      cat(prefixed)
+      return(private$.last_ended_with_newline <- substr(out, nchar(out), nchar(out)) ==
+        "\n")
+    },
+
+    .poll_once = function() {
+      private$.drain()
+      if (self$is_alive()) {
+        return(private$.schedule_poll())
+      } else if (!isTRUE(private$.drained_after_exit)) {
+        private$.drain()
+        try(close(private$.log_con), silent = TRUE)
+        self$finished_at <- Sys.time()
+        exit <- tryCatch(
+          private$.process$get_exit_status(),
+          error = function(e) NA
+        )
+        # Ensure we start the finished marker on a fresh line
+        if (!isTRUE(private$.last_ended_with_newline)) {
+          cat("\n")
+        }
+        cat(sprintf(
+          "[%s] *** finished in %.1fs (exit=%s) ***\n",
+          self$task_name,
+          as.numeric(difftime(
+            self$finished_at,
+            self$started_at,
+            units = "secs"
+          )),
+          exit
+        ))
+        return(private$.drained_after_exit <- TRUE)
+      }
     }
   )
-)
-
-#' @description
-#' Block the current session until the background task finishes or the
-#' timeout expires. This method drains the \pkg{later} event loop while it
-#' waits.
-#' @param timeout_s Numeric. Maximum number of seconds to wait. Defaults to
-#'   \code{600} (10 minutes).
-#' @return Invisibly returns the \code{TaskJob} object.
-TaskJob$set(
-  "public",
-  "wait",
-  function(timeout_s = 600) {
-    if (is.null(private$.process)) {
-      return(invisible(self))
-    }
-    deadline <- Sys.time() + timeout_s
-    while (private$.process$is_alive() && Sys.time() < deadline) {
-      later::run_now(timeoutSecs = 0.5)
-    }
-    later::run_now(timeoutSecs = 0.1)
-    return(invisible(self))
-  }
-)
-
-TaskJob$set(
-  "private",
-  ".drain",
-  function() {
-    out <- private$.process$read_output()
-    if (!nzchar(out)) {
-      return()
-    }
-    # Raw log
-    cat(out, file = private$.log_con, sep = "")
-    flush(private$.log_con)
-    # Prefixed console
-    prefix <- paste0("[", self$task_name, "] ")
-    prefixed <- if (isTRUE(private$.last_ended_with_newline)) {
-      paste0(prefix, out)
-    } else {
-      out
-    }
-    prefixed <- gsub("\n(?=.)", paste0("\n", prefix), prefixed, perl = TRUE)
-    cat(prefixed)
-    return(
-      private$.last_ended_with_newline <- substr(out, nchar(out), nchar(out)) ==
-        "\n"
-    )
-  }
-)
-
-TaskJob$set(
-  "private",
-  ".poll_once",
-  function() {
-    private$.drain()
-    if (self$is_alive()) {
-      return(private$.schedule_poll())
-    } else if (!isTRUE(private$.drained_after_exit)) {
-      private$.drain()
-      try(close(private$.log_con), silent = TRUE)
-      self$finished_at <- Sys.time()
-      exit <- tryCatch(
-        private$.process$get_exit_status(),
-        error = function(e) NA
-      )
-      # Ensure we start the finished marker on a fresh line
-      if (!isTRUE(private$.last_ended_with_newline)) {
-        cat("\n")
-      }
-      cat(sprintf(
-        "[%s] *** finished in %.1fs (exit=%s) ***\n",
-        self$task_name,
-        as.numeric(difftime(
-          self$finished_at,
-          self$started_at,
-          units = "secs"
-        )),
-        exit
-      ))
-      return(private$.drained_after_exit <- TRUE)
-    }
-  }
 )
 
 #' Run a cs9 task in a background process, streaming its output live

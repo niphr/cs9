@@ -1,3 +1,7 @@
+# Version 26.12.23
+
+- The methods of the R6 classes are back in the class bodies. The shared static checks now score each R6 method on its own, so the `$set()` calls of 26.12.22 are not needed. No method changed.
+
 # Version 26.12.22
 
 - No function or class definition now has a cyclomatic complexity above 15. The complex R6 methods moved from the class bodies into `$set()` calls, and long functions became shorter ones. The static checks now run without exemptions.

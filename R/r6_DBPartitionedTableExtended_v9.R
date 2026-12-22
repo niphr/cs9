@@ -147,6 +147,273 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
     disconnect = function() {
       return(self$dbconnection$disconnect())
     },
+    insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE
+    ) {
+      # During a task run, every write goes to the ONE staging table of this
+      # table, and a destructive write is recorded as an operation. See
+      # R/run_staging.R.
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_rows(newdata, isTRUE(confirm_insert_via_nrow)))
+      }
+      if (!is.null(self$value_generator_partition)) {
+        part <- do.call(self$value_generator_partition, newdata)
+        newdata <- data.table::copy(newdata)
+        newdata[, (self$column_name_partition) := part]
+      }
+      route <- private$check_for_correct_partitions_in_data(newdata)
+
+      partitions_in_use <- unique(route)
+      # randomize order
+      partitions_in_use <- partitions_in_use[sample.int(length(
+        partitions_in_use
+      ))]
+      # One csdb::insert_data_many() call loads every partition. On
+      # PostgreSQL that is one transaction over the open connection that the
+      # children share, and csdb starts no client. By default
+      # (confirm_insert_via_nrow = FALSE) a failure stores no row, unless the
+      # connection broke or the COMMIT failed. The rows may then be stored,
+      # and the error says to count them. With confirm_insert_via_nrow = TRUE,
+      # a duplicate key makes csdb insert partition by partition, so a failure
+      # can leave some partitions stored and recorded.
+      #
+      # DBTableExtended_v9$insert_data() stamps auto_last_updated_datetime.
+      # The JSON load of csdb does not call that method, so the stamp is set
+      # here.
+      # When csdb calls a child's insert_data() or upsert_data() (another
+      # driver, a duplicate key with confirm_insert_via_nrow = TRUE, or the
+      # upsert of confirm_insert_via_nrow), that child also writes its own
+      # last-updated row. The row below then writes the same table again,
+      # which changes nothing.
+      children <- vector("list", length(partitions_in_use))
+      parts <- vector("list", length(partitions_in_use))
+      for (k in seq_along(partitions_in_use)) {
+        i <- partitions_in_use[[k]]
+        index <- route == as.character(i)
+        children[[k]] <- self$tables[[as.character(i)]]
+        rows <- newdata[index, ]
+        rows[, auto_last_updated_datetime := cstime::now_c()]
+        parts[[k]] <- rows
+      }
+      csdb::insert_data_many(
+        children,
+        parts,
+        confirm_insert_via_nrow = confirm_insert_via_nrow,
+        verbose = verbose
+      )
+      # Only an insert that succeeded reaches this line, so this write records
+      # no partition of a failed insert. The rows are committed here. A
+      # failure of the bookkeeping write therefore becomes a warning: an error
+      # would report a failed insert, and a caller that ran the insert again
+      # would hit a duplicate key.
+      table_names <- vapply(
+        children,
+        function(child) {
+          return(child$table_name)
+        },
+        character(1)
+      )
+      tryCatch(
+        private$record_last_updated(table_names),
+        error = function(e) {
+          warning(
+            "cs9: the insert into ",
+            paste0(table_names, collapse = ", "),
+            " succeeded, but recording it in config_tables_last_updated ",
+            "failed: ",
+            conditionMessage(e),
+            call. = FALSE
+          )
+          return(invisible(NULL))
+        }
+      )
+      return(invisible(NULL))
+    },
+    upsert_data = function(
+      newdata,
+      drop_indexes = NULL,
+      verbose = TRUE
+    ) {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_rows(newdata, TRUE))
+      }
+      if (!is.null(self$value_generator_partition)) {
+        part <- do.call(self$value_generator_partition, newdata)
+        newdata <- data.table::copy(newdata)
+        newdata[, (self$column_name_partition) := part]
+      }
+      route <- private$check_for_correct_partitions_in_data(newdata)
+
+      partitions_in_use <- unique(route)
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (i in partitions_in_use) {
+        index <- route == as.character(i)
+        child <- self$tables[[as.character(i)]]
+        child$upsert_data(
+          newdata[index, ],
+          drop_indexes,
+          verbose,
+          update_last_updated = FALSE
+        )
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    # Every method that changes rows writes config_tables_last_updated in
+    # ONE upsert, with one row per completed child. A child call therefore passes
+    # update_last_updated = FALSE. on.exit() records the completed children
+    # when a later child fails too, and the error still propagates.
+    drop_all_rows = function() {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_operation("empty"))
+      }
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (i in self$partitions_randomized) {
+        child <- self$tables[[as.character(i)]]
+        child$drop_all_rows(update_last_updated = FALSE)
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    drop_rows_where = function(condition, verbose = FALSE) {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_operation("delete", condition))
+      }
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      partition <- 0
+      for (i in self$partitions_randomized) {
+        partition <- partition + 1
+        if (verbose) {
+          message(
+            "Deleting inside partition ",
+            partition,
+            "/",
+            length(self$partitions)
+          )
+        }
+        child <- self$tables[[as.character(i)]]
+        child$drop_rows_where(condition, update_last_updated = FALSE)
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    keep_rows_where = function(condition, verbose = FALSE) {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_operation("keep", condition))
+      }
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (i in self$partitions_randomized) {
+        child <- self$tables[[as.character(i)]]
+        child$keep_rows_where(condition, update_last_updated = FALSE)
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    drop_all_rows_and_then_upsert_data = function(
+      newdata,
+      drop_indexes = NULL,
+      verbose = TRUE
+    ) {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_replace(newdata, TRUE))
+      }
+      if (!is.null(self$value_generator_partition)) {
+        part <- do.call(self$value_generator_partition, newdata)
+        newdata <- data.table::copy(newdata)
+        newdata[, (self$column_name_partition) := part]
+      }
+      route <- private$check_for_correct_partitions_in_data(newdata)
+
+      # A child with no rows in newdata is emptied, so it counts as completed.
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (i in self$partitions_randomized) {
+        index <- route == as.character(i)
+        child <- self$tables[[as.character(i)]]
+        child$drop_all_rows_and_then_upsert_data(
+          newdata[index, ],
+          drop_indexes,
+          verbose,
+          update_last_updated = FALSE
+        )
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    drop_all_rows_and_then_insert_data = function(
+      newdata,
+      confirm_insert_via_nrow = FALSE,
+      verbose = TRUE
+    ) {
+      if (run_stages(self$table_name_base)) {
+        return(private$stage_replace(newdata, isTRUE(confirm_insert_via_nrow)))
+      }
+      if (!is.null(self$value_generator_partition)) {
+        part <- do.call(self$value_generator_partition, newdata)
+        newdata <- data.table::copy(newdata)
+        newdata[, (self$column_name_partition) := part]
+      }
+      route <- private$check_for_correct_partitions_in_data(newdata)
+
+      # A child with no rows in newdata is emptied, so it counts as completed.
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (i in self$partitions_randomized) {
+        index <- route == as.character(i)
+        child <- self$tables[[as.character(i)]]
+        child$drop_all_rows_and_then_insert_data(
+          newdata[index, ],
+          confirm_insert_via_nrow,
+          verbose,
+          update_last_updated = FALSE
+        )
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
+    # Copies the rows of the lazy table `x` with server-side statements. Each
+    # row goes to the child of its value in column_name_partition, and the
+    # rows never reach R. The method returns NULL, invisibly.
+    #
+    # `x` MUST have the live columns of a child, the partition column
+    # included, without auto_last_updated_datetime, a staging column or
+    # cs9_stg_id. The method stops before it writes when `x` breaks that rule,
+    # when the table has a value_generator_partition, and when a partition
+    # value of `x` is NULL or names no child. Two small queries on the server
+    # check the values. Only the children whose value `x` holds are written
+    # and recorded in config_tables_last_updated.
+    #
+    # Outside a task run there is no transaction. The method runs one
+    # INSERT INTO ... SELECT per child. A failure part-way leaves the earlier
+    # children written and recorded. Inside a run, one INSERT INTO ... SELECT
+    # writes the staging table, and the publish moves the rows. The live
+    # content validator, validator_field_contents, does not run in either
+    # branch.
+    insert_from_tbl = function(x) {
+      label <- self$table_name_base
+      present <- private$check_from_tbl(x, "insert_from_tbl()")
+      if (run_stages(label)) {
+        return(private$stage_from_tbl(x, present))
+      }
+      part <- dplyr::sym(self$column_name_partition)
+      completed <- character(0)
+      on.exit(private$record_last_updated(completed), add = TRUE)
+      for (p in intersect(as.character(self$partitions_randomized), present)) {
+        child <- self$tables[[p]]
+        child$insert_from_tbl(
+          dplyr::filter(x, !!part == !!p),
+          update_last_updated = FALSE
+        )
+        completed <- c(completed, child$table_name)
+      }
+      return(invisible(NULL))
+    },
     # Stages the rows of the lazy table `x`, as insert_from_tbl() does, and
     # records the operation "swap". At the publish every partition becomes
     # exactly the rows that the run staged for it, and a partition with no
@@ -160,6 +427,130 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       run_swap_stage(private$staging(), self$dbconnection, self$table_name_base)
       private$stage_copy(x)
       return(invisible(NULL))
+    },
+    remove_table = function() {
+      for (i in self$partitions_randomized) {
+        self$tables[[as.character(i)]]$remove_table()
+      }
+      return(invisible(NULL))
+    },
+    drop_indexes = function() {
+      for (i in self$partitions_randomized) {
+        self$tables[[as.character(i)]]$drop_indexes()
+      }
+      return(invisible(NULL))
+    },
+    add_indexes = function() {
+      for (i in self$partitions_randomized) {
+        self$tables[[as.character(i)]]$add_indexes()
+      }
+      return(invisible(NULL))
+    },
+    confirm_indexes = function() {
+      for (i in self$partitions_randomized) {
+        self$tables[[as.character(i)]]$confirm_indexes()
+      }
+      return(invisible(NULL))
+    },
+    # The loop below already knows the partition tag. `i` IS that tag, and the
+    # row it marks is the row of that partition's table. The tag therefore
+    # travels out with the row, in the `partition` column.
+    #
+    # A caller that needs the tag would otherwise split `table_name` on the
+    # separator. The separator is not one string: it is `xxpxx` for PostgreSQL
+    # and for SQLite, and `PARTITION` for the MSSQL fallback. A caller that
+    # split on `_PARTITION_` therefore got `NA` against PostgreSQL, and
+    # `self$tables[[NA]]` is `NULL`. `norsyss.cs9` did exactly that, and the
+    # consultations import died on `attempt to apply non-function`. Measured on
+    # a NorSySS pod on 2026-08-14.
+    #
+    #' @description
+    #' Count the rows across every partition.
+    #'
+    #' @param collapse TRUE returns one total. FALSE returns one row per
+    #'   partition, with the columns `table_name`, `nrow` and `partition`.
+    #'
+    #' @details
+    #' `partition` is a character column holding the partition tag. It matches
+    #' `names(self$tables)`, so it indexes `self$tables[[...]]` directly.
+    #'
+    #' `partition` is the LAST column. `table_name` stays at position 1 and
+    #' `nrow` at position 2, so a caller that reads either one by position
+    #' reads what it read before.
+    nrow = function(collapse = TRUE) {
+      table_rows <- self$tables[[
+        as.character(self$partitions[1])
+      ]]$dbconnection$autoconnection |>
+        csdb::get_table_names_and_info()
+      # This line declares `partition` beside `keep`, so the column is character
+      # from the start. The declaration is not what creates the column. A `:=`
+      # whose `i` matches no row still creates it, and gives it the type of the
+      # assigned value. Measured with data.table 1.18.4 on 2026-08-14.
+      table_rows[, `:=`(keep = FALSE, partition = NA_character_)]
+      for (i in self$partitions_randomized) {
+        table_rows[
+          table_name == self$tables[[as.character(i)]]$table_name,
+          `:=`(keep = TRUE, partition = as.character(i))
+        ]
+      }
+      table_rows <- table_rows[
+        keep == TRUE,
+        .(
+          table_name,
+          nrow,
+          partition
+        )
+      ]
+      if (collapse) {
+        return(sum(table_rows$nrow))
+      }
+
+      data.table::shouldPrint(table_rows)
+      return(table_rows)
+    },
+    #' @description
+    #' Report the row count and the storage size of every partition.
+    #'
+    #' @param collapse FALSE returns one row per partition, with `partition`
+    #'   appended as the last column. TRUE sums every size and every row count
+    #'   into one row, and drops `partition`, because an aggregate spans every
+    #'   partition and has no single tag.
+    #'
+    #' @details
+    #' `partition` is a character column holding the partition tag, the same
+    #' one that `nrow(collapse = FALSE)` returns. The columns before it are the
+    #' ones `csdb::get_table_names_and_info()` returns, in that order.
+    info = function(collapse = FALSE) {
+      table_rows <- self$tables[[
+        as.character(self$partitions[1])
+      ]]$dbconnection$autoconnection |>
+        csdb::get_table_names_and_info()
+      table_rows[, `:=`(keep = FALSE, partition = NA_character_)]
+      for (i in self$partitions_randomized) {
+        table_rows[
+          table_name == self$tables[[as.character(i)]]$table_name,
+          `:=`(keep = TRUE, partition = as.character(i))
+        ]
+      }
+      table_rows <- table_rows[keep == TRUE]
+      # A `:=` appends, so the columns run: the columns csdb returns, then
+      # `keep`, then `partition`. Dropping `keep` leaves `partition` last.
+      table_rows[, keep := NULL]
+
+      if (collapse) {
+        # An aggregate spans every partition, so it has no single tag. The
+        # select below therefore drops `partition`.
+        table_rows <- table_rows[,
+          .(
+            size_total_gb = sum(size_total_gb),
+            size_data_gb = sum(size_data_gb),
+            size_index_gb = sum(size_index_gb),
+            nrow = sum(nrow)
+          )
+        ]
+      }
+      data.table::shouldPrint(table_rows)
+      return(table_rows)
     },
     #' @description
     #' The rows that the task run in progress staged for this table, with the
@@ -250,12 +641,54 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       route <- private$check_for_correct_partitions_in_data(newdata)
       return(list(newdata = newdata, route = route))
     },
+    # The publish inserts into each partition that has a staged row, so each of
+    # them MUST exist before the publish.
+    stage_rows = function(newdata, upsert) {
+      private$check_no_swap()
+      prepared <- private$stage_prepare(newdata)
+      for (i in unique(prepared$route)) {
+        run_create_live(self$tables[[as.character(i)]])
+      }
+      return(run_stage_rows(
+        private$staging(),
+        prepared$newdata,
+        upsert = upsert,
+        validator = self$tables[[1]]$validator_field_contents,
+        label = self$table_name_base,
+        stamp = TRUE
+      ))
+    },
+    # The publish runs an operation on every partition, so each of them MUST
+    # exist before the publish.
+    stage_operation = function(operation, condition = NULL) {
+      private$check_no_swap()
+      for (child in self$tables) {
+        run_create_live(child)
+      }
+      return(run_stage_operation(
+        private$staging(),
+        self$dbconnection,
+        self$table_name_base,
+        operation,
+        condition
+      ))
+    },
     # A drop-and-write method: the route check before the recorded empty, as
     # the live method checks before its first drop, then the staged rows.
     stage_replace = function(newdata, upsert) {
       private$stage_prepare(newdata)
       private$stage_operation("empty")
       return(private$stage_rows(newdata, upsert))
+    },
+    # The staged branch of insert_from_tbl(). The publish inserts into each
+    # child whose value `x` holds, so each of them MUST exist before the
+    # publish, as in stage_rows().
+    stage_from_tbl = function(x, present) {
+      private$check_no_swap()
+      for (p in present) {
+        run_create_live(self$tables[[p]])
+      }
+      return(private$stage_copy(x))
     },
     # Copies `x` into the staging table. It creates no live table, so
     # swap_from_tbl() can call it. A duplicate key means that the run wrote one
@@ -282,661 +715,133 @@ DBPartitionedTableExtended_v9 <- R6::R6Class(
       if (length(table_names) > 0L) {
         return(update_config_tables_last_updated(table_name = table_names))
       }
-    }
-  )
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "insert_data",
-  function(
-    newdata,
-    confirm_insert_via_nrow = FALSE,
-    verbose = TRUE
-  ) {
-    # During a task run, every write goes to the ONE staging table of this
-    # table, and a destructive write is recorded as an operation. See
-    # R/run_staging.R.
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_rows(newdata, isTRUE(confirm_insert_via_nrow)))
-    }
-    if (!is.null(self$value_generator_partition)) {
-      part <- do.call(self$value_generator_partition, newdata)
-      newdata <- data.table::copy(newdata)
-      newdata[, (self$column_name_partition) := part]
-    }
-    route <- private$check_for_correct_partitions_in_data(newdata)
-
-    partitions_in_use <- unique(route)
-    # randomize order
-    partitions_in_use <- partitions_in_use[sample.int(length(
-      partitions_in_use
-    ))]
-    # One csdb::insert_data_many() call loads every partition. On
-    # PostgreSQL that is one transaction over the open connection that the
-    # children share, and csdb starts no client. By default
-    # (confirm_insert_via_nrow = FALSE) a failure stores no row, unless the
-    # connection broke or the COMMIT failed. The rows may then be stored,
-    # and the error says to count them. With confirm_insert_via_nrow = TRUE,
-    # a duplicate key makes csdb insert partition by partition, so a failure
-    # can leave some partitions stored and recorded.
+    },
+    # Reject a partition set that the class cannot use. `initialize()` runs this
+    # before it opens the connection, so a rejected construction leaves no
+    # database connection open.
     #
-    # DBTableExtended_v9$insert_data() stamps auto_last_updated_datetime.
-    # The JSON load of csdb does not call that method, so the stamp is set
-    # here.
-    # When csdb calls a child's insert_data() or upsert_data() (another
-    # driver, a duplicate key with confirm_insert_via_nrow = TRUE, or the
-    # upsert of confirm_insert_via_nrow), that child also writes its own
-    # last-updated row. The row below then writes the same table again,
-    # which changes nothing.
-    children <- vector("list", length(partitions_in_use))
-    parts <- vector("list", length(partitions_in_use))
-    for (k in seq_along(partitions_in_use)) {
-      i <- partitions_in_use[[k]]
-      index <- route == as.character(i)
-      children[[k]] <- self$tables[[as.character(i)]]
-      rows <- newdata[index, ]
-      rows[, auto_last_updated_datetime := cstime::now_c()]
-      parts[[k]] <- rows
-    }
-    csdb::insert_data_many(
-      children,
-      parts,
-      confirm_insert_via_nrow = confirm_insert_via_nrow,
-      verbose = verbose
-    )
-    # Only an insert that succeeded reaches this line, so this write records
-    # no partition of a failed insert. The rows are committed here. A
-    # failure of the bookkeeping write therefore becomes a warning: an error
-    # would report a failed insert, and a caller that ran the insert again
-    # would hit a duplicate key.
-    table_names <- vapply(
-      children,
-      function(child) {
-        return(child$table_name)
-      },
-      character(1)
-    )
-    tryCatch(
-      private$record_last_updated(table_names),
-      error = function(e) {
-        warning(
-          "cs9: the insert into ",
-          paste0(table_names, collapse = ", "),
-          " succeeded, but recording it in config_tables_last_updated ",
-          "failed: ",
-          conditionMessage(e),
+    # `names(self$tables) <- self$partitions` coerces, and all 16
+    # `self$tables[[...]]` sites index by `as.character()`. The character form
+    # is therefore the identity of a partition, and three of these four checks
+    # read it.
+    #
+    # A duplicate is the reason this method exists. `self$tables[[name]]` takes
+    # the FIRST match, so a duplicated partition makes one child unreachable
+    # while `length(self$partitions)` still counts it.
+    #
+    # An empty string is worse. `self$tables[[""]] <- child` matches no name, so
+    # it APPENDS. A set of `c("a", "")` built three children for two partitions,
+    # measured on 2026-08-14.
+    check_for_correct_partition_set = function(table_name_partitions) {
+      if (length(table_name_partitions) == 0) {
+        stop(
+          "table_name_partitions is empty. ",
+          "A partitioned table needs at least one partition.",
           call. = FALSE
         )
-        return(invisible(NULL))
       }
-    )
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "upsert_data",
-  function(
-    newdata,
-    drop_indexes = NULL,
-    verbose = TRUE
-  ) {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_rows(newdata, TRUE))
-    }
-    if (!is.null(self$value_generator_partition)) {
-      part <- do.call(self$value_generator_partition, newdata)
-      newdata <- data.table::copy(newdata)
-      newdata[, (self$column_name_partition) := part]
-    }
-    route <- private$check_for_correct_partitions_in_data(newdata)
-
-    partitions_in_use <- unique(route)
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (i in partitions_in_use) {
-      index <- route == as.character(i)
-      child <- self$tables[[as.character(i)]]
-      child$upsert_data(
-        newdata[index, ],
-        drop_indexes,
-        verbose,
-        update_last_updated = FALSE
-      )
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-# Every method that changes rows writes config_tables_last_updated in
-# ONE upsert, with one row per completed child. A child call therefore passes
-# update_last_updated = FALSE. on.exit() records the completed children
-# when a later child fails too, and the error still propagates.
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "drop_all_rows",
-  function() {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_operation("empty"))
-    }
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (i in self$partitions_randomized) {
-      child <- self$tables[[as.character(i)]]
-      child$drop_all_rows(update_last_updated = FALSE)
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "drop_rows_where",
-  function(condition, verbose = FALSE) {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_operation("delete", condition))
-    }
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    partition <- 0
-    for (i in self$partitions_randomized) {
-      partition <- partition + 1
-      if (verbose) {
-        message(
-          "Deleting inside partition ",
-          partition,
-          "/",
-          length(self$partitions)
+      if (any(is.na(table_name_partitions))) {
+        stop("table_name_partitions holds NA.", call. = FALSE)
+      }
+      partition_names <- as.character(table_name_partitions)
+      if (any(partition_names == "")) {
+        stop("table_name_partitions holds an empty string.", call. = FALSE)
+      }
+      duplicates <- unique(partition_names[duplicated(partition_names)])
+      if (length(duplicates) > 0) {
+        stop(
+          "table_name_partitions holds duplicate values: ",
+          paste0(duplicates, collapse = ", "),
+          ".",
+          call. = FALSE
         )
       }
-      child <- self$tables[[as.character(i)]]
-      child$drop_rows_where(condition, update_last_updated = FALSE)
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "keep_rows_where",
-  function(condition, verbose = FALSE) {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_operation("keep", condition))
-    }
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (i in self$partitions_randomized) {
-      child <- self$tables[[as.character(i)]]
-      child$keep_rows_where(condition, update_last_updated = FALSE)
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "drop_all_rows_and_then_upsert_data",
-  function(
-    newdata,
-    drop_indexes = NULL,
-    verbose = TRUE
-  ) {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_replace(newdata, TRUE))
-    }
-    if (!is.null(self$value_generator_partition)) {
-      part <- do.call(self$value_generator_partition, newdata)
-      newdata <- data.table::copy(newdata)
-      newdata[, (self$column_name_partition) := part]
-    }
-    route <- private$check_for_correct_partitions_in_data(newdata)
-
-    # A child with no rows in newdata is emptied, so it counts as completed.
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (i in self$partitions_randomized) {
-      index <- route == as.character(i)
-      child <- self$tables[[as.character(i)]]
-      child$drop_all_rows_and_then_upsert_data(
-        newdata[index, ],
-        drop_indexes,
-        verbose,
-        update_last_updated = FALSE
-      )
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "drop_all_rows_and_then_insert_data",
-  function(
-    newdata,
-    confirm_insert_via_nrow = FALSE,
-    verbose = TRUE
-  ) {
-    if (run_stages(self$table_name_base)) {
-      return(private$stage_replace(newdata, isTRUE(confirm_insert_via_nrow)))
-    }
-    if (!is.null(self$value_generator_partition)) {
-      part <- do.call(self$value_generator_partition, newdata)
-      newdata <- data.table::copy(newdata)
-      newdata[, (self$column_name_partition) := part]
-    }
-    route <- private$check_for_correct_partitions_in_data(newdata)
-
-    # A child with no rows in newdata is emptied, so it counts as completed.
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (i in self$partitions_randomized) {
-      index <- route == as.character(i)
-      child <- self$tables[[as.character(i)]]
-      child$drop_all_rows_and_then_insert_data(
-        newdata[index, ],
-        confirm_insert_via_nrow,
-        verbose,
-        update_last_updated = FALSE
-      )
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-# Copies the rows of the lazy table `x` with server-side statements. Each
-# row goes to the child of its value in column_name_partition, and the
-# rows never reach R. The method returns NULL, invisibly.
-#
-# `x` MUST have the live columns of a child, the partition column
-# included, without auto_last_updated_datetime, a staging column or
-# cs9_stg_id. The method stops before it writes when `x` breaks that rule,
-# when the table has a value_generator_partition, and when a partition
-# value of `x` is NULL or names no child. Two small queries on the server
-# check the values. Only the children whose value `x` holds are written
-# and recorded in config_tables_last_updated.
-#
-# Outside a task run there is no transaction. The method runs one
-# INSERT INTO ... SELECT per child. A failure part-way leaves the earlier
-# children written and recorded. Inside a run, one INSERT INTO ... SELECT
-# writes the staging table, and the publish moves the rows. The live
-# content validator, validator_field_contents, does not run in either
-# branch.
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "insert_from_tbl",
-  function(x) {
-    label <- self$table_name_base
-    present <- private$check_from_tbl(x, "insert_from_tbl()")
-    if (run_stages(label)) {
-      return(private$stage_from_tbl(x, present))
-    }
-    part <- dplyr::sym(self$column_name_partition)
-    completed <- character(0)
-    on.exit(private$record_last_updated(completed), add = TRUE)
-    for (p in intersect(as.character(self$partitions_randomized), present)) {
-      child <- self$tables[[p]]
-      child$insert_from_tbl(
-        dplyr::filter(x, !!part == !!p),
-        update_last_updated = FALSE
-      )
-      completed <- c(completed, child$table_name)
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "remove_table",
-  function() {
-    for (i in self$partitions_randomized) {
-      self$tables[[as.character(i)]]$remove_table()
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "drop_indexes",
-  function() {
-    for (i in self$partitions_randomized) {
-      self$tables[[as.character(i)]]$drop_indexes()
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "add_indexes",
-  function() {
-    for (i in self$partitions_randomized) {
-      self$tables[[as.character(i)]]$add_indexes()
-    }
-    return(invisible(NULL))
-  }
-)
-
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "confirm_indexes",
-  function() {
-    for (i in self$partitions_randomized) {
-      self$tables[[as.character(i)]]$confirm_indexes()
-    }
-    return(invisible(NULL))
-  }
-)
-
-# The loop below already knows the partition tag. `i` IS that tag, and the
-# row it marks is the row of that partition's table. The tag therefore
-# travels out with the row, in the `partition` column.
-#
-# A caller that needs the tag would otherwise split `table_name` on the
-# separator. The separator is not one string: it is `xxpxx` for PostgreSQL
-# and for SQLite, and `PARTITION` for the MSSQL fallback. A caller that
-# split on `_PARTITION_` therefore got `NA` against PostgreSQL, and
-# `self$tables[[NA]]` is `NULL`. `norsyss.cs9` did exactly that, and the
-# consultations import died on `attempt to apply non-function`. Measured on
-# a NorSySS pod on 2026-08-14.
-#
-#' @description
-#' Count the rows across every partition.
-#'
-#' @param collapse TRUE returns one total. FALSE returns one row per
-#'   partition, with the columns `table_name`, `nrow` and `partition`.
-#'
-#' @details
-#' `partition` is a character column holding the partition tag. It matches
-#' `names(self$tables)`, so it indexes `self$tables[[...]]` directly.
-#'
-#' `partition` is the LAST column. `table_name` stays at position 1 and
-#' `nrow` at position 2, so a caller that reads either one by position
-#' reads what it read before.
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "nrow",
-  function(collapse = TRUE) {
-    table_rows <- self$tables[[
-      as.character(self$partitions[1])
-    ]]$dbconnection$autoconnection |>
-      csdb::get_table_names_and_info()
-    # This line declares `partition` beside `keep`, so the column is character
-    # from the start. The declaration is not what creates the column. A `:=`
-    # whose `i` matches no row still creates it, and gives it the type of the
-    # assigned value. Measured with data.table 1.18.4 on 2026-08-14.
-    table_rows[, `:=`(keep = FALSE, partition = NA_character_)]
-    for (i in self$partitions_randomized) {
-      table_rows[
-        table_name == self$tables[[as.character(i)]]$table_name,
-        `:=`(keep = TRUE, partition = as.character(i))
-      ]
-    }
-    table_rows <- table_rows[
-      keep == TRUE,
-      .(
-        table_name,
-        nrow,
-        partition
-      )
-    ]
-    if (collapse) {
-      return(sum(table_rows$nrow))
-    }
-
-    data.table::shouldPrint(table_rows)
-    return(table_rows)
-  }
-)
-
-#' @description
-#' Report the row count and the storage size of every partition.
-#'
-#' @param collapse FALSE returns one row per partition, with `partition`
-#'   appended as the last column. TRUE sums every size and every row count
-#'   into one row, and drops `partition`, because an aggregate spans every
-#'   partition and has no single tag.
-#'
-#' @details
-#' `partition` is a character column holding the partition tag, the same
-#' one that `nrow(collapse = FALSE)` returns. The columns before it are the
-#' ones `csdb::get_table_names_and_info()` returns, in that order.
-DBPartitionedTableExtended_v9$set(
-  "public",
-  "info",
-  function(collapse = FALSE) {
-    table_rows <- self$tables[[
-      as.character(self$partitions[1])
-    ]]$dbconnection$autoconnection |>
-      csdb::get_table_names_and_info()
-    table_rows[, `:=`(keep = FALSE, partition = NA_character_)]
-    for (i in self$partitions_randomized) {
-      table_rows[
-        table_name == self$tables[[as.character(i)]]$table_name,
-        `:=`(keep = TRUE, partition = as.character(i))
-      ]
-    }
-    table_rows <- table_rows[keep == TRUE]
-    # A `:=` appends, so the columns run: the columns csdb returns, then
-    # `keep`, then `partition`. Dropping `keep` leaves `partition` last.
-    table_rows[, keep := NULL]
-
-    if (collapse) {
-      # An aggregate spans every partition, so it has no single tag. The
-      # select below therefore drops `partition`.
-      table_rows <- table_rows[,
-        .(
-          size_total_gb = sum(size_total_gb),
-          size_data_gb = sum(size_data_gb),
-          size_index_gb = sum(size_index_gb),
-          nrow = sum(nrow)
+      return(invisible(partition_names))
+    },
+    # Reject data that the four write methods cannot route, and RETURN the route
+    # vector they route with, before any of them destroys a row.
+    #
+    # That returned vector is the only expression in this file that decides
+    # which partition a row belongs to. Validation and routing cannot disagree,
+    # because they read the same vector. `setdiff()` here and `==` in the write
+    # methods were two independent answers to one question before. They agreed.
+    # Three silent-data-loss defects in this class in one week were each a
+    # routing expression that looked right. Agreement today is therefore not a
+    # guarantee for tomorrow.
+    #
+    # Every write method pairs `route == as.character(i)` with
+    # `self$tables[[as.character(i)]]`. One coercion names the child and selects
+    # its rows, so a row cannot reach a child that its value does not name.
+    #
+    # `[[` returns NULL for a column that `newdata` does not carry, so the
+    # earlier check read `sum(!NULL %in% self$partitions)`, which is 0, and it
+    # passed. `drop_all_rows_and_then_upsert_data()` then computed
+    # `NULL == i`, which is `logical(0)`, took zero rows for every partition,
+    # dropped all of them and wrote nothing back.
+    #
+    # A list column passed the same check for a second reason. `setdiff()`
+    # converts a list to character, so `setdiff(list("a"), c("a", "b"))` is
+    # empty. `drop_all_rows_and_then_upsert_data()` then dropped every partition
+    # and died inside csdb on `is.infinite(get(i))`, which has no list method. A
+    # three-partition table lost every row, measured on 2026-08-14. The
+    # `is.atomic()` check below rejects that column before the first drop.
+    #
+    # A zero-row `newdata` that carries the partition column is accepted. That
+    # is how a caller clears every partition.
+    #
+    # Every caller runs this AFTER the `value_generator_partition` branch. A
+    # generated partition column is absent until that branch adds it.
+    check_for_correct_partitions_in_data = function(newdata) {
+      if (!is.data.frame(newdata)) {
+        stop(
+          "newdata must be a data.frame. Cannot route a ",
+          class(newdata)[1],
+          ".",
+          call. = FALSE
         )
-      ]
+      }
+      if (!self$column_name_partition %in% names(newdata)) {
+        stop(
+          "newdata has no partition column. Expected a column named '",
+          self$column_name_partition,
+          "'.",
+          call. = FALSE
+        )
+      }
+      values <- newdata[[self$column_name_partition]]
+      # A factor is atomic, so this accepts one. `as.character()` on a factor
+      # gives its labels, which is what `==` against a factor already compared.
+      if (!is.atomic(values)) {
+        stop(
+          "The partition column '",
+          self$column_name_partition,
+          "' must be atomic. Cannot route a ",
+          class(values)[1],
+          " column.",
+          call. = FALSE
+        )
+      }
+      route <- as.character(values)
+      if (any(is.na(route))) {
+        stop(
+          "The partition column '",
+          self$column_name_partition,
+          "' holds NA.",
+          call. = FALSE
+        )
+      }
+      unknown <- setdiff(route, as.character(self$partitions))
+      if (length(unknown) > 0) {
+        stop(
+          "The partition column '",
+          self$column_name_partition,
+          "' holds values that no partition covers: ",
+          paste0(unknown, collapse = ", "),
+          ".",
+          call. = FALSE
+        )
+      }
+      return(invisible(route))
     }
-    data.table::shouldPrint(table_rows)
-    return(table_rows)
-  }
-)
-
-# The publish inserts into each partition that has a staged row, so each of
-# them MUST exist before the publish.
-DBPartitionedTableExtended_v9$set(
-  "private",
-  "stage_rows",
-  function(newdata, upsert) {
-    private$check_no_swap()
-    prepared <- private$stage_prepare(newdata)
-    for (i in unique(prepared$route)) {
-      run_create_live(self$tables[[as.character(i)]])
-    }
-    return(run_stage_rows(
-      private$staging(),
-      prepared$newdata,
-      upsert = upsert,
-      validator = self$tables[[1]]$validator_field_contents,
-      label = self$table_name_base,
-      stamp = TRUE
-    ))
-  }
-)
-
-# The publish runs an operation on every partition, so each of them MUST
-# exist before the publish.
-DBPartitionedTableExtended_v9$set(
-  "private",
-  "stage_operation",
-  function(operation, condition = NULL) {
-    private$check_no_swap()
-    for (child in self$tables) {
-      run_create_live(child)
-    }
-    return(run_stage_operation(
-      private$staging(),
-      self$dbconnection,
-      self$table_name_base,
-      operation,
-      condition
-    ))
-  }
-)
-
-# The staged branch of insert_from_tbl(). The publish inserts into each
-# child whose value `x` holds, so each of them MUST exist before the
-# publish, as in stage_rows().
-DBPartitionedTableExtended_v9$set(
-  "private",
-  "stage_from_tbl",
-  function(x, present) {
-    private$check_no_swap()
-    for (p in present) {
-      run_create_live(self$tables[[p]])
-    }
-    return(private$stage_copy(x))
-  }
-)
-
-# Reject a partition set that the class cannot use. `initialize()` runs this
-# before it opens the connection, so a rejected construction leaves no
-# database connection open.
-#
-# `names(self$tables) <- self$partitions` coerces, and all 16
-# `self$tables[[...]]` sites index by `as.character()`. The character form
-# is therefore the identity of a partition, and three of these four checks
-# read it.
-#
-# A duplicate is the reason this method exists. `self$tables[[name]]` takes
-# the FIRST match, so a duplicated partition makes one child unreachable
-# while `length(self$partitions)` still counts it.
-#
-# An empty string is worse. `self$tables[[""]] <- child` matches no name, so
-# it APPENDS. A set of `c("a", "")` built three children for two partitions,
-# measured on 2026-08-14.
-DBPartitionedTableExtended_v9$set(
-  "private",
-  "check_for_correct_partition_set",
-  function(table_name_partitions) {
-    if (length(table_name_partitions) == 0) {
-      stop(
-        "table_name_partitions is empty. ",
-        "A partitioned table needs at least one partition.",
-        call. = FALSE
-      )
-    }
-    if (any(is.na(table_name_partitions))) {
-      stop("table_name_partitions holds NA.", call. = FALSE)
-    }
-    partition_names <- as.character(table_name_partitions)
-    if (any(partition_names == "")) {
-      stop("table_name_partitions holds an empty string.", call. = FALSE)
-    }
-    duplicates <- unique(partition_names[duplicated(partition_names)])
-    if (length(duplicates) > 0) {
-      stop(
-        "table_name_partitions holds duplicate values: ",
-        paste0(duplicates, collapse = ", "),
-        ".",
-        call. = FALSE
-      )
-    }
-    return(invisible(partition_names))
-  }
-)
-
-# Reject data that the four write methods cannot route, and RETURN the route
-# vector they route with, before any of them destroys a row.
-#
-# That returned vector is the only expression in this file that decides
-# which partition a row belongs to. Validation and routing cannot disagree,
-# because they read the same vector. `setdiff()` here and `==` in the write
-# methods were two independent answers to one question before. They agreed.
-# Three silent-data-loss defects in this class in one week were each a
-# routing expression that looked right. Agreement today is therefore not a
-# guarantee for tomorrow.
-#
-# Every write method pairs `route == as.character(i)` with
-# `self$tables[[as.character(i)]]`. One coercion names the child and selects
-# its rows, so a row cannot reach a child that its value does not name.
-#
-# `[[` returns NULL for a column that `newdata` does not carry, so the
-# earlier check read `sum(!NULL %in% self$partitions)`, which is 0, and it
-# passed. `drop_all_rows_and_then_upsert_data()` then computed
-# `NULL == i`, which is `logical(0)`, took zero rows for every partition,
-# dropped all of them and wrote nothing back.
-#
-# A list column passed the same check for a second reason. `setdiff()`
-# converts a list to character, so `setdiff(list("a"), c("a", "b"))` is
-# empty. `drop_all_rows_and_then_upsert_data()` then dropped every partition
-# and died inside csdb on `is.infinite(get(i))`, which has no list method. A
-# three-partition table lost every row, measured on 2026-08-14. The
-# `is.atomic()` check below rejects that column before the first drop.
-#
-# A zero-row `newdata` that carries the partition column is accepted. That
-# is how a caller clears every partition.
-#
-# Every caller runs this AFTER the `value_generator_partition` branch. A
-# generated partition column is absent until that branch adds it.
-DBPartitionedTableExtended_v9$set(
-  "private",
-  "check_for_correct_partitions_in_data",
-  function(newdata) {
-    if (!is.data.frame(newdata)) {
-      stop(
-        "newdata must be a data.frame. Cannot route a ",
-        class(newdata)[1],
-        ".",
-        call. = FALSE
-      )
-    }
-    if (!self$column_name_partition %in% names(newdata)) {
-      stop(
-        "newdata has no partition column. Expected a column named '",
-        self$column_name_partition,
-        "'.",
-        call. = FALSE
-      )
-    }
-    values <- newdata[[self$column_name_partition]]
-    # A factor is atomic, so this accepts one. `as.character()` on a factor
-    # gives its labels, which is what `==` against a factor already compared.
-    if (!is.atomic(values)) {
-      stop(
-        "The partition column '",
-        self$column_name_partition,
-        "' must be atomic. Cannot route a ",
-        class(values)[1],
-        " column.",
-        call. = FALSE
-      )
-    }
-    route <- as.character(values)
-    if (any(is.na(route))) {
-      stop(
-        "The partition column '",
-        self$column_name_partition,
-        "' holds NA.",
-        call. = FALSE
-      )
-    }
-    unknown <- setdiff(route, as.character(self$partitions))
-    if (length(unknown) > 0) {
-      stop(
-        "The partition column '",
-        self$column_name_partition,
-        "' holds values that no partition covers: ",
-        paste0(unknown, collapse = ", "),
-        ".",
-        call. = FALSE
-      )
-    }
-    return(invisible(route))
-  }
+  )
 )
