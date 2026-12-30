@@ -15,14 +15,10 @@ Each rule links to the section of `vignette("how-a-task-runs")` whose chunk demo
 
 ## Before you change a report or export pipeline
 
-Use the [report and export pipeline checklist](inst/checklists/report-pipeline.md)
-when changing or reviewing report data, figures, exports, templates, or delivery.
-It is also installed with cs9, so implementation packages can read it without
-checking out this repository:
-
-```r
-readLines(system.file("checklists", "report-pipeline.md", package = "cs9", mustWork = TRUE))
-```
+Use `vignette("report-pipeline-checklist", package = "cs9")` when changing or
+reviewing report data, figures, exports, templates, or delivery. Coding agents
+can read the [vignette source](vignettes/report-pipeline-checklist.Rmd) or the
+[pkgdown article](https://niphr.github.io/cs9/articles/report-pipeline-checklist.html).
 
 ## Overview
 
@@ -45,7 +41,7 @@ R CMD build .
 R CMD check --as-cran --no-manual cs9_*.tar.gz   # the flags that CI uses
 ```
 
-`vignettes/_PRECOMPILER.R` knits `cs9.Rmd`, `creating-a-task.Rmd` and `file-layout.Rmd` from their `.Rmd.orig` files. Run it from the package root, and commit both files of each pair. The other vignettes run their chunks against SQLite when they build.
+`vignettes/_PRECOMPILER.R` knits `cs9.Rmd`, `creating-a-task.Rmd` and `file-layout.Rmd` from their `.Rmd.orig` files. Run it from the package root, and commit both files of each pair. The executable examples in the other vignettes run against SQLite when they build.
 
 ## Architecture
 

@@ -1,4 +1,11 @@
-# Checklist for report and export pipeline changes
+---
+title: "Report and export pipeline checklist"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Report and export pipeline checklist}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
 
 Use this checklist before changing or reviewing a CS9 implementation that
 builds tables, figures, reports, files or delivery jobs. It is for both humans
