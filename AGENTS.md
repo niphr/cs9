@@ -13,6 +13,13 @@ Each rule links to the section of `vignette("how-a-task-runs")` whose chunk demo
 - Size a plan by its data pull, not by the unit of work that you commit. Group the commits in the last plan. [Demonstration](https://niphr.github.io/cs9/articles/how-a-task-runs.html#rule-plan-size).
 - A task builds its plans once per `run_task()`, before any plan runs, and never during a run. To run plans that you edited by hand, call `task$run()`, because `run_task()` builds them again. [Demonstration](https://niphr.github.io/cs9/articles/how-a-task-runs.html#rule-plans-per-run).
 
+## Before you change a report or export pipeline
+
+Use `vignette("report-pipeline-checklist", package = "cs9")` when changing or
+reviewing report data, figures, exports, templates, or delivery. Coding agents
+can read the [vignette source](vignettes/report-pipeline-checklist.Rmd) or the
+[pkgdown article](https://niphr.github.io/cs9/articles/report-pipeline-checklist.html).
+
 ## Overview
 
 CS9 (Core Surveillance 9) is an R framework for database-driven disease surveillance. It follows the **single-instance design principle**. The epidemiologist writes the analysis for one scenario, for example influenza in one location. CS9 runs that code across every disease, location and demographic group.
@@ -34,7 +41,7 @@ R CMD build .
 R CMD check --as-cran --no-manual cs9_*.tar.gz   # the flags that CI uses
 ```
 
-`vignettes/_PRECOMPILER.R` knits `cs9.Rmd`, `creating-a-task.Rmd` and `file-layout.Rmd` from their `.Rmd.orig` files. Run it from the package root, and commit both files of each pair. The other vignettes run their chunks against SQLite when they build.
+`vignettes/_PRECOMPILER.R` knits `cs9.Rmd`, `creating-a-task.Rmd` and `file-layout.Rmd` from their `.Rmd.orig` files. Run it from the package root, and commit both files of each pair. The executable examples in the other vignettes run against SQLite when they build.
 
 ## Architecture
 

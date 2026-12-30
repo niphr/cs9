@@ -26,7 +26,10 @@ install.packages(
 | Know what happens when a task runs | [How a task runs](https://niphr.github.io/cs9/articles/how-a-task-runs.html) |
 | Replace a table that people read | [Rebuilding a table safely](https://niphr.github.io/cs9/articles/rebuilding-a-table-safely.html) |
 | Run a task on synthetic data | [Synthetic data](https://niphr.github.io/cs9/articles/synthetic-data.html) |
+| Change or review a report or export pipeline | [Report and export pipeline checklist](https://niphr.github.io/cs9/articles/report-pipeline-checklist.html) |
 | See a whole project | [cs9example](https://niphr.github.io/cs9example/) |
+
+The checklist is a package vignette: `vignette("report-pipeline-checklist", package = "cs9")`.
 
 ## Databases
 
