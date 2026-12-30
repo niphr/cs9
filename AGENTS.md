@@ -13,6 +13,17 @@ Each rule links to the section of `vignette("how-a-task-runs")` whose chunk demo
 - Size a plan by its data pull, not by the unit of work that you commit. Group the commits in the last plan. [Demonstration](https://niphr.github.io/cs9/articles/how-a-task-runs.html#rule-plan-size).
 - A task builds its plans once per `run_task()`, before any plan runs, and never during a run. To run plans that you edited by hand, call `task$run()`, because `run_task()` builds them again. [Demonstration](https://niphr.github.io/cs9/articles/how-a-task-runs.html#rule-plans-per-run).
 
+## Before you change a report or export pipeline
+
+Use the [report and export pipeline checklist](inst/checklists/report-pipeline.md)
+when changing or reviewing report data, figures, exports, templates, or delivery.
+It is also installed with cs9, so implementation packages can read it without
+checking out this repository:
+
+```r
+readLines(system.file("checklists", "report-pipeline.md", package = "cs9", mustWork = TRUE))
+```
+
 ## Overview
 
 CS9 (Core Surveillance 9) is an R framework for database-driven disease surveillance. It follows the **single-instance design principle**. The epidemiologist writes the analysis for one scenario, for example influenza in one location. CS9 runs that code across every disease, location and demographic group.

@@ -26,7 +26,12 @@ install.packages(
 | Know what happens when a task runs | [How a task runs](https://niphr.github.io/cs9/articles/how-a-task-runs.html) |
 | Replace a table that people read | [Rebuilding a table safely](https://niphr.github.io/cs9/articles/rebuilding-a-table-safely.html) |
 | Run a task on synthetic data | [Synthetic data](https://niphr.github.io/cs9/articles/synthetic-data.html) |
+| Change or review a report or export pipeline | [Report and export pipeline checklist](https://github.com/niphr/cs9/blob/main/inst/checklists/report-pipeline.md) |
 | See a whole project | [cs9example](https://niphr.github.io/cs9example/) |
+
+The report and export pipeline checklist is also installed with cs9. Coding
+agents in implementation packages can read it with
+`readLines(system.file("checklists", "report-pipeline.md", package = "cs9", mustWork = TRUE))`.
 
 ## Databases
 
