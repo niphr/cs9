@@ -15,3 +15,5 @@
 - [Task shapes](https://niphr.github.io/cs9/articles/task-shapes.md):
 - [Synthetic data in a surveillance
   system](https://niphr.github.io/cs9/articles/synthetic-data.md):
+- [Report and export pipeline
+  checklist](https://niphr.github.io/cs9/articles/report-pipeline-checklist.md):

@@ -9,9 +9,10 @@ articles:
   how-a-task-runs: how-a-task-runs.html
   installation: installation.html
   rebuilding-a-table-safely: rebuilding-a-table-safely.html
+  report-pipeline-checklist: report-pipeline-checklist.html
   synthetic-data: synthetic-data.html
   task-shapes: task-shapes.html
-last_built: 2026-12-22T19:02Z
+last_built: 2026-12-30T22:45Z
 urls:
   reference: https://niphr.github.io/cs9/reference
   article: https://niphr.github.io/cs9/articles

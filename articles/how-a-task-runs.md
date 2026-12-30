@@ -413,10 +413,10 @@ stopifnot(
 seen_today[, .(run, plan, today)]
 #>       run  plan      today
 #>    <char> <int>     <Date>
-#> 1:  first     1 2026-12-23
-#> 2:  first     2 2026-12-23
-#> 3: second     1 2026-12-24
-#> 4: second     2 2026-12-24
+#> 1:  first     1 2026-12-31
+#> 2:  first     2 2026-12-31
+#> 3: second     1 2027-01-01
+#> 4: second     2 2027-01-01
 ```
 
 Do not edit `task$plans` by hand and then call `run_task()`.
@@ -445,9 +445,9 @@ stopifnot(
 seen_today[run %in% c("edited", "run_task")]
 #>         run  plan      today
 #>      <char> <int>     <Date>
-#> 1:   edited     2 2026-12-24
-#> 2: run_task     1 2026-12-22
-#> 3: run_task     2 2026-12-22
+#> 1:   edited     2 2027-01-01
+#> 2: run_task     1 2026-12-30
+#> 3: run_task     2 2026-12-30
 ```
 
 ## A completeness check covers every declared partition
